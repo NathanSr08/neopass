@@ -27,8 +27,10 @@ const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
 const SMTP_PORT = Number(process.env.SMTP_PORT) || 465;
 const SMTP_SECURE = process.env.SMTP_SECURE !== 'false';
 const SMTP_USER = process.env.SMTP_USER || 'neonpass.officiel@gmail.com';
-const SMTP_PASS = process.env.SMTP_PASS || 'mrsbklwwfjmmiuvq';
+const SMTP_PASS = process.env.SMTP_PASS || '';
 const SMTP_FROM = process.env.SMTP_FROM || '"NeonPass" <neonpass.officiel@gmail.com>';
+
+const DEFAULT_ADMIN_PASSWORDS = ['change-moi-8-caracteres-minimum'];
 
 function fatal(msg) {
   console.error('[config] ' + msg);
@@ -37,6 +39,9 @@ function fatal(msg) {
 if (!process.env.DATABASE_URL) fatal('DATABASE_URL est requis.');
 if (!WA_NUMBER) fatal('WA_NUMBER est requis (format international, chiffres uniquement).');
 if (ADMIN_PASSWORD.length < 8) fatal('ADMIN_PASSWORD est requis (8 caractères minimum).');
+if (DEFAULT_ADMIN_PASSWORDS.includes(ADMIN_PASSWORD) && process.env.NODE_ENV === 'production') {
+  fatal('ADMIN_PASSWORD utilise une valeur par défaut non sécurisée. Modifiez ADMIN_PASSWORD dans .env.');
+}
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
 
@@ -183,7 +188,6 @@ function safeEqual(a, b) {
 // ---------- Sécurité de l'administration ----------
 const ADMIN_COOKIE = 'np_admin';
 const ADMIN_SESSION_HOURS = 12;
-const DEFAULT_ADMIN_PASSWORDS = ['change-moi-8-caracteres-minimum'];
 const sha256hex = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
 
 function readCookieValue(req, name) {
@@ -262,12 +266,9 @@ function getOrSetDeviceId(req, res) {
 }
 
 function getClientIp(req) {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) {
-    const parts = String(forwarded).split(',');
-    if (parts.length && parts[0].trim()) return parts[0].trim();
-  }
-  return req.ip || (req.connection && req.connection.remoteAddress) || '127.0.0.1';
+  if (req && req.ip) return req.ip;
+  if (req && req.socket && req.socket.remoteAddress) return req.socket.remoteAddress;
+  return (req && req.connection && req.connection.remoteAddress) || '127.0.0.1';
 }
 
 function getClientDeviceInfo(userAgent) {
@@ -998,7 +999,10 @@ app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'strict-origin-when-cross-origin'
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self';"
   });
   next();
 });
@@ -1311,6 +1315,16 @@ app.get(['/api/changelog', '/api/admin/changelog'], (req, res) => {
 
 // API Suivi & Récupération sécurisée d'accès
 const suiviRateLimits = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of suiviRateLimits.entries()) {
+    if (now > entry.resetAt) {
+      suiviRateLimits.delete(ip);
+    }
+  }
+  if (suiviRateLimits.size > 10000) suiviRateLimits.clear();
+}, 5 * 60 * 1000).unref();
+
 function checkSuiviRateLimit(ip) {
   const now = Date.now();
   const entry = suiviRateLimits.get(ip) || { count: 0, resetAt: now + 60000 };
@@ -1657,7 +1671,7 @@ clientRouter.post('/verify-otp', rateLimit(12, 60 * 1000), wrap(async (req, res)
     throw new HttpError(429, 'Trop de tentatives infructueuses. Veuillez demander un nouveau code.');
   }
 
-  const valid = hashOtpCode(otp) === otpRow.code_hash;
+  const valid = safeEqual(hashOtpCode(otp), otpRow.code_hash);
   if (!valid) {
     await pool.query('UPDATE customer_otps SET attempts = attempts + 1 WHERE id = $1', [otpRow.id]);
     throw new HttpError(400, 'Code de sécurité incorrect. Vérifiez les 6 chiffres saisis.');
@@ -1682,11 +1696,11 @@ clientRouter.post('/verify-otp', rateLimit(12, 60 * 1000), wrap(async (req, res)
     if (!accRes.rows.length) throw new HttpError(404, 'Compte client introuvable.');
     const user = accRes.rows[0];
 
-    // Liaison automatique des commandes passées avec cet email ou téléphone
+    // Liaison automatique des commandes passées avec cet email vérifié
     await pool.query(
       `UPDATE orders SET customer_account_id = $1
-       WHERE customer_account_id IS NULL AND (lower(customer_email) = lower($2) OR (customer_phone = $3 AND customer_phone <> ''))`,
-      [user.id, user.email, user.phone]
+       WHERE customer_account_id IS NULL AND lower(customer_email) = lower($2)`,
+      [user.id, user.email]
     );
 
     // Enregistrement de l'appareil de confiance
@@ -2632,10 +2646,28 @@ async function restoreFromJson(data, pool) {
       return v;
     });
 
+    const ALLOWED_RESTORE_COLUMNS = {
+      promo_codes: ['code', 'pct', 'expires_at', 'max_uses', 'uses', 'active', 'created_at'],
+      offers: ['id', 'slug', 'name', 'category', 'tag', 'price', 'was_price', 'description', 'features', 'hue', 'is_pack', 'active', 'sort', 'created_at', 'pack_items', 'low_stock_threshold', 'duration_months'],
+      clients: ['id', 'name', 'phone', 'notes', 'airtable_id', 'created_at', 'client_code'],
+      customer_accounts: ['id', 'email', 'password_hash', 'first_name', 'last_name', 'phone', 'client_id', 'is_verified', 'created_at', 'last_login_at', 'last_login_ip', 'status', 'referral_code'],
+      orders: ['id', 'customer_name', 'customer_last_name', 'customer_phone', 'customer_email', 'customer_account_id', 'items', 'total', 'discount', 'status', 'payment_method', 'notes', 'source', 'promo_code', 'promo_pct', 'created_at', 'expires_at', 'reminder_sent_at', 'duration_months', 'access_token', 'tracking_code', 'referral_code', 'referrer_customer_account_id'],
+      accounts: ['id', 'offer_id', 'order_id', 'service_name', 'login', 'password', 'slot_profile', 'notes', 'status', 'supplier', 'supplier_url', 'cost', 'private_notes', 'airtable_id', 'warranty_claim', 'defect_reason', 'defect_at', 'replaced_by_account_id', 'assigned_at', 'created_at'],
+      reviews: ['id', 'offer_id', 'author', 'rating', 'comment', 'approved', 'created_at'],
+      customer_referral_rewards: ['id', 'customer_account_id', 'promo_code', 'pct', 'tier', 'created_at'],
+      customer_known_devices: ['id', 'customer_account_id', 'device_hash', 'ip', 'user_agent', 'last_used_at', 'created_at'],
+      email_logs: ['id', 'type', 'recipient', 'subject', 'status', 'message_id', 'smtp_response', 'error_message', 'created_at'],
+      admin_audit: ['id', 'at', 'ip', 'action', 'details']
+    };
+
     const insertTableRows = async (tableName, rows) => {
       if (!Array.isArray(rows) || !rows.length) return;
+      const allowed = ALLOWED_RESTORE_COLUMNS[tableName];
+      if (!allowed) throw new HttpError(400, `Table ${tableName} non autorisée.`);
       for (const row of rows) {
-        const cols = Object.keys(row);
+        if (!row || typeof row !== 'object') continue;
+        const cols = Object.keys(row).filter((c) => allowed.includes(c) && /^[a-z_][a-z0-9_]*$/.test(c));
+        if (!cols.length) continue;
         const vals = sanitizeRow(cols, row);
         const placeholders = cols.map((_, i) => '$' + (i + 1)).join(', ');
         await client.query(`INSERT INTO ${tableName} (${cols.join(', ')}) VALUES (${placeholders})`, vals);
@@ -2644,7 +2676,9 @@ async function restoreFromJson(data, pool) {
 
     if (Array.isArray(tables.settings) && tables.settings.length) {
       for (const row of tables.settings) {
-        await client.query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2', [row.key, row.value]);
+        if (row && typeof row.key === 'string' && /^[a-z0-9_]+$/i.test(row.key) && typeof row.value === 'string') {
+          await client.query('INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2', [row.key, row.value]);
+        }
       }
     }
 
@@ -2813,14 +2847,16 @@ admin.post('/backup/restore', express.raw({ type: () => true, limit: '100mb' }),
     throw new HttpError(400, 'Le contenu du fichier de sauvegarde est vide.');
   }
 
-  const clientFilename = req.headers['x-filename'] ? decodeURIComponent(req.headers['x-filename']) : 'backup';
+  const rawFilename = req.headers['x-filename'] ? decodeURIComponent(req.headers['x-filename']) : 'backup';
+  const clientFilename = str(rawFilename, 120).replace(/[^a-zA-Z0-9._-]/g, '_') || 'backup';
 
-  // Sauvegarde temporaire de sécurité
+  // Sauvegarde temporaire de sécurité (permissions restreintes 0600)
+  const safetyBackupPath = '/tmp/neonpass_pre_restore_backup.sql';
   try {
     const safetyDump = spawn('pg_dump', [process.env.DATABASE_URL, '--clean', '--if-exists'], {
       stdio: ['ignore', 'pipe', 'ignore']
     });
-    const safetyStream = fs.createWriteStream('/tmp/neonpass_pre_restore_backup.sql');
+    const safetyStream = fs.createWriteStream(safetyBackupPath, { mode: 0o600 });
     safetyDump.stdout.pipe(safetyStream);
   } catch (e) {
     console.warn('[backup] Copie temporaire pre-restore échouée:', e.message);

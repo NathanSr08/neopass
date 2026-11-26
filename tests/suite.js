@@ -521,6 +521,89 @@ async function runSuite() {
       assert(Array.isArray(clAdminRes.json) && clAdminRes.json.length >= 21, 'Le changelog admin doit contenir toutes les versions');
     });
 
+    // -------------------------------------------------------------------------
+    // TEST 11 : Sécurité & Durcissement (En-têtes, Anti-IDOR, Anti-SQLi JSON Restore)
+    // -------------------------------------------------------------------------
+    await test('11. Sécurité & Durcissement (En-têtes, Anti-IDOR, Anti-SQLi JSON Restore)', async () => {
+      // A. Vérification des en-têtes HTTP de sécurité
+      const headRes = await apiRequest('GET', '/healthz');
+      const h = headRes.headers;
+      assert(h['x-content-type-options'] === 'nosniff', 'X-Content-Type-Options: nosniff requis');
+      assert(h['x-frame-options'] === 'DENY', 'X-Frame-Options: DENY requis');
+      assert(h['referrer-policy'] === 'strict-origin-when-cross-origin', 'Referrer-Policy requis');
+      assert(h['strict-transport-security'] && h['strict-transport-security'].includes('max-age=31536000'), 'HSTS requis');
+      assert(h['content-security-policy'] && h['content-security-policy'].includes("default-src 'self'"), 'CSP requis');
+      assert(h['permissions-policy'] && h['permissions-policy'].includes('camera=()'), 'Permissions-Policy requis');
+
+      // B. Protection Anti-IDOR (SEC-03) : Pas de prise de contrôle de commandes par téléphone non vérifié
+      const victimPhone = '0699001122';
+      const victimEmail = 'victim_' + Date.now() + '@example.com';
+      const attackerEmail = 'attacker_' + Date.now() + '@example.com';
+      const victimToken = 'tok_vic_' + Date.now();
+
+      const insVicOrd = `INSERT INTO orders (customer_name, customer_email, customer_phone, items, total, status, access_token) VALUES ('Victim User', '${victimEmail}', '${victimPhone}', '[]'::jsonb, 30.00, 'confirmed', '${victimToken}') RETURNING id;`;
+      const vicOrdId = parseInt(execSql(insVicOrd), 10);
+      assert(vicOrdId > 0, 'Commande victime créée');
+      cleanupTasks.push(() => execSql(`DELETE FROM orders WHERE id = ${vicOrdId};`));
+
+      // Attaquant s'enregistre avec l'email attaquant MAIS le numéro de téléphone victime
+      const regAttacker = await apiRequest('POST', '/api/client/register', {
+        email: attackerEmail,
+        password: 'Password123!',
+        firstName: 'Attacker',
+        lastName: 'Evil',
+        phone: victimPhone
+      });
+      assert(regAttacker.status === 200, 'Inscription attaquant initiée');
+      cleanupTasks.push(() => execSql(`DELETE FROM customer_accounts WHERE lower(email) = lower('${attackerEmail}');`));
+
+      // Récupération de l'OTP en base pour validation
+      const otpRow = execSql(`SELECT id FROM customer_otps WHERE lower(email) = lower('${attackerEmail}') AND purpose = 'register' ORDER BY id DESC LIMIT 1;`);
+      assert(otpRow, 'OTP créé pour attaquant');
+      const otpTestCode = '654321';
+      const otpHash = crypto.createHash('sha256').update(otpTestCode).digest('hex');
+      execSql(`UPDATE customer_otps SET code_hash = '${otpHash}' WHERE id = ${parseInt(otpRow, 10)};`);
+
+      // Validation de l'OTP par l'attaquant
+      const verifyRes = await apiRequest('POST', '/api/client/verify-otp', {
+        email: attackerEmail,
+        otp: otpTestCode,
+        purpose: 'register'
+      });
+      assert(verifyRes.status === 200, 'OTP validé');
+
+      // VÉRIFICATION CRITIQUE : La commande victime ne doit PAS avoir été rattachée au compte de l'attaquant
+      const linkedAccId = execSql(`SELECT customer_account_id FROM orders WHERE id = ${vicOrdId};`);
+      assert(!linkedAccId || linkedAccId === '' || linkedAccId === 'null', 'La commande victime ne doit PAS être rattachée à l\'attaquant');
+
+      // C. Protection Anti-SQL Injection dans le restore JSON (SEC-02)
+      // Envoi d'un payload avec colonne malveillante
+      const maliciousRestore = {
+        app: 'neonpass',
+        version: '2.0.0',
+        exported_at: new Date().toISOString(),
+        tables: {
+          promo_codes: [
+            {
+              code: 'SAFEPROMO_' + Date.now(),
+              pct: 15,
+              active: true,
+              "malicious_col'); DROP TABLE dummy; --": "inject"
+            }
+          ]
+        }
+      };
+      cleanupTasks.push(() => execSql(`DELETE FROM promo_codes WHERE code LIKE 'SAFEPROMO_%';`));
+
+      const restoreRes = await apiRequest('POST', '/api/admin/backup/restore', maliciousRestore, {
+        ...adminHeaders,
+        'Content-Type': 'application/json'
+      });
+      assert(restoreRes.status === 200, 'Le restore filtrant doit accepter le JSON sans exécuter l\'injection');
+      const promoCreated = execSql(`SELECT code FROM promo_codes WHERE code = '${maliciousRestore.tables.promo_codes[0].code}';`);
+      assert(promoCreated && promoCreated.includes('SAFEPROMO_'), 'Le code promo valide a été restauré de façon sécurisée');
+    });
+
   } finally {
     // Nettoyage complet
     for (const clean of cleanupTasks.reverse()) {
