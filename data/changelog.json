@@ -1,5 +1,21 @@
 [
   {
+    "id": "cl-2026-12-01-1",
+    "version": "v2.6.0",
+    "date": "2026-12-01",
+    "time": "09:00",
+    "category": "feature",
+    "categoryLabel": "✨ Nouveauté Admin",
+    "title": "Vérification en Direct des Comptes IPTV (Stock, Fiche Compte, Commandes & Clients)",
+    "summary": "Ajout d'un bouton de vérification en temps réel pour les comptes IPTV dans l'administration, connecté à l'API iptv.uned.live pour contrôler le statut, la date d'expiration, les connexions actives/max et le catalogue disponible.",
+    "details": [
+      "Nouveaux endpoints administrateur POST /api/admin/accounts/:id/check-iptv et POST /api/admin/iptv/check avec extraction automatique des liens M3U et identifiants Xtream Codes (serveur, nom d'utilisateur, mot de passe).",
+      "Bouton « 📡 Vérifier » directement disponible sur chaque ligne IPTV du stock, dans la Fiche Compte, dans l'éditeur d'ajout/modification avant sauvegarde, ainsi que sur les comptes attribués dans les fiches Commandes et Clients.",
+      "Badge de statut en direct mis en cache dans le tableau Stock & Comptes (Actif / Expiré / KO, connexions et jours restants) et modale détaillée avec bouton de re-vérification.",
+      "Communication sécurisée entre conteneurs via le réseau Docker interne (http://streamly:3000) avec repli automatique sur https://iptv.uned.live/api/iptv/check et journalisation d'audit sans fuite de mot de passe."
+    ]
+  },
+  {
     "id": "cl-2026-11-25-6",
     "version": "v2.5.0",
     "date": "2026-11-25",

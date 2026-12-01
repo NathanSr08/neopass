@@ -1092,9 +1092,12 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
         </select>
       </label>
     </div>
-    <div class="dlg-actions">
-      <button class="btn" type="button" id="accDlgCancel">Annuler</button>
-      <button class="btn primary" type="submit">Enregistrer</button>
+    <div class="dlg-actions" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <button class="btn small" type="button" id="accDlgCheckIptv" style="border-color:var(--cyan);color:var(--cyan)" hidden>📡 Vérifier IPTV</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="btn" type="button" id="accDlgCancel">Annuler</button>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </div>
     </div>
   </form>
 </dialog>
@@ -1183,6 +1186,16 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       </div>
       <div id="viewAccSavReason" style="font-size:13px;color:#fff;margin-bottom:4px"></div>
       <div id="viewAccSavMeta" style="font-size:12px;color:var(--muted)"></div>
+    </div>
+    <div class="full" id="viewAccIptvBox" style="background:rgba(0,242,254,.04);border:1px solid rgba(0,242,254,.25);border-radius:12px;padding:12px" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <small style="color:var(--cyan);display:block;font-weight:700">📡 Vérification IPTV en direct</small>
+          <span class="hint" style="font-size:11px">Contrôle en temps réel via l'API IPTV (statut, échéance, connexions, flux).</span>
+        </div>
+        <button class="btn small primary" type="button" id="viewAccCheckIptvBtn" style="border-color:var(--cyan);color:var(--cyan)">📡 Vérifier le compte IPTV</button>
+      </div>
+      <div id="viewAccIptvResult" style="margin-top:10px" hidden></div>
     </div>
     <div class="full" style="background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:12px" id="viewAccNotesBox">
       <small style="color:var(--muted);display:block;margin-bottom:4px">Consignes de connexion</small>
@@ -1414,6 +1427,24 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
 
     <div id="assignAccOrdersList" style="display:grid;gap:8px"></div>
     <p id="assignAccOrdersEmpty" class="hint" style="margin:16px 0;text-align:center" hidden>Aucune commande correspondante trouvée.</p>
+  </div>
+</dialog>
+
+<!-- Modal : Résultat de vérification IPTV -->
+<dialog id="iptvCheckDlg" style="width:min(660px, calc(100vw - 24px));padding:0;border-radius:20px;border:1px solid var(--line);background:var(--panel);max-height:92vh;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)">
+    <div>
+      <h2 id="iptvCheckTitle" style="margin:0;font-size:18px">📡 Vérification compte IPTV</h2>
+      <p class="hint" id="iptvCheckSubtitle" style="margin:2px 0 0;font-size:13px;color:var(--cyan)"></p>
+    </div>
+    <button type="button" class="btn small" id="iptvCheckClose" style="border:none;background:rgba(255,255,255,.08);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:var(--text);padding:0">✕</button>
+  </div>
+  <div style="padding:18px 22px;max-height:calc(92vh - 65px);overflow-y:auto">
+    <div id="iptvCheckBody"></div>
+    <div class="dlg-actions" style="margin-top:16px;justify-content:space-between">
+      <button class="btn small" type="button" id="iptvCheckRetest" style="border-color:var(--cyan);color:var(--cyan)">🔄 Re-vérifier</button>
+      <button class="btn primary" type="button" id="iptvCheckOkBtn">Fermer</button>
+    </div>
   </div>
 </dialog>
 
@@ -1864,6 +1895,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
               clientDlg.close();
               openAccountViewDialog(a);
             };
+            const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
 
             const savActions = renderAccountSavButtons(a, { id: a.order_id }, clientKey, () => {
               clientDlg.close();
@@ -1885,7 +1917,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
                 a.password ? h('div', { style: 'font-size:13px' }, 'Passe : ', h('span', { className: 'code' }, a.password)) : '',
                 a.slot_profile ? h('div', { style: 'color:var(--muted);font-size:12px' }, a.slot_profile) : ''
               ),
-              h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, savActions, copyBtn, viewBtn)
+              h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, copyBtn, viewBtn)
             ));
           });
 
@@ -1913,6 +1945,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
             clientDlg.close();
             openAccountViewDialog(a);
           };
+          const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
           accBox.append(h('div', { style: 'background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px' },
             h('div', {},
               savBadge,
@@ -1924,7 +1957,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
               a.password ? h('div', { style: 'font-size:13px' }, 'Passe : ', h('span', { className: 'code' }, a.password)) : '',
               a.slot_profile ? h('div', { style: 'color:var(--muted);font-size:12px' }, a.slot_profile) : ''
             ),
-            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, savActions, copyBtn, viewBtn)
+            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, copyBtn, viewBtn)
           ));
         }
       });
@@ -2543,6 +2576,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
             );
 
             packAccounts.forEach((a) => {
+              const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
               const savActions = renderAccountSavButtons(a, o, pKey, () => refreshOrderAccounts(o, pKey));
               const unassignBtn = h('button', { className: 'btn small danger', type: 'button', title: 'Désassigner ce compte' }, 'Retirer');
               unassignBtn.onclick = async () => {
@@ -2568,7 +2602,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
                   a.password ? h('div', {}, 'Passe : ', h('span', { className: 'code' }, a.password)) : '',
                   a.slot_profile ? h('div', { style: 'color:var(--muted)' }, a.slot_profile) : ''
                 ),
-                h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, savActions, unassignBtn)
+                h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, unassignBtn)
               ));
             });
 
@@ -2579,6 +2613,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
 
       // Affiche les comptes individuels restants
       assignedRemaining.forEach((a) => {
+        const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
         const savActions = renderAccountSavButtons(a, o, pKey, () => refreshOrderAccounts(o, pKey));
         const unassignBtn = h('button', { className: 'btn small danger', type: 'button', title: 'Désassigner ce compte' }, 'Retirer');
         unassignBtn.onclick = async () => {
@@ -2605,7 +2640,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
             a.slot_profile ? h('div', { style: 'color:var(--muted)' }, a.slot_profile) : '',
             a.notes ? h('div', { style: 'color:var(--warn);font-size:12px' }, a.notes) : ''
           ),
-          h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, savActions, unassignBtn)
+          h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, unassignBtn)
         ));
       });
     }
@@ -3160,8 +3195,208 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
 
   // ----- Stock & Comptes -----
   const accDlg = $('#accountDlg');
+  const iptvCheckDlg = $('#iptvCheckDlg');
   let accountsList = [];
   let editingAccountId = null;
+  let currentIptvCheckAccount = null;
+  const iptvCheckCache = new Map();
+
+  function isIptvAccount(a) {
+    if (!a) return false;
+    const label = [a.offer_name, a.service_name].filter(Boolean).join(' ');
+    const body = [a.login, a.slot_profile, a.notes].filter(Boolean).join(' ');
+    return /iptv/i.test(label) || /m3u|xtream|get\.php\?.*username=|msostvip|robsmats/i.test(body);
+  }
+
+  function formatIptvDate(iso) {
+    if (!iso) return 'N/A';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleDateString('fr-FR', { year: 'numeric', month: '2-digit', day: '2-digit' }) + ' ' +
+             d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    } catch (_) { return String(iso); }
+  }
+
+  function renderIptvStatusPill(apiData, onClick) {
+    if (!apiData || !apiData.result) return '';
+    const r = apiData.result;
+    const acc = r.account || {};
+    let label = '';
+    let style = '';
+    if (r.ok && acc.active) {
+      const conn = (acc.activeConnections != null && acc.maxConnections != null)
+        ? ' · ' + acc.activeConnections + '/' + acc.maxConnections + ' conn.'
+        : '';
+      const exp = acc.expiresInDays != null ? ' · ' + acc.expiresInDays + 'j' : '';
+      label = '🟢 IPTV Actif' + conn + exp;
+      style = 'background:rgba(50,215,75,.14);color:var(--ok);border:1px solid rgba(50,215,75,.4);cursor:pointer;margin-top:4px;font-size:11px';
+    } else if (acc.expired || String(acc.status || '').toLowerCase() === 'expired') {
+      label = '🔴 IPTV Expiré';
+      style = 'background:rgba(255,122,156,.16);color:var(--bad);border:1px solid rgba(255,122,156,.4);cursor:pointer;margin-top:4px;font-size:11px';
+    } else {
+      const errTxt = r.error ? r.error.slice(0, 26) : (acc.status || 'KO');
+      label = '🔴 IPTV KO (' + errTxt + ')';
+      style = 'background:rgba(255,122,156,.16);color:var(--bad);border:1px solid rgba(255,122,156,.4);cursor:pointer;margin-top:4px;font-size:11px';
+    }
+    const pill = h('button', { type: 'button', className: 'pill', style, title: 'Cliquer pour voir le détail du test IPTV' }, label);
+    if (onClick) pill.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return pill;
+  }
+
+  function renderIptvCheckSummary(container, apiData) {
+    container.textContent = '';
+    if (!apiData || !apiData.result) {
+      container.append(h('div', { className: 'hint' }, 'Aucune donnée IPTV disponible.'));
+      return;
+    }
+    const r = apiData.result;
+    const acc = r.account || {};
+    const srv = r.server || {};
+    const cats = r.categories || {};
+    const isOk = !!(r.ok && acc.active);
+
+    const statusColor = isOk ? 'var(--ok)' : 'var(--bad)';
+    const statusBg = isOk ? 'rgba(50,215,75,.1)' : 'rgba(255,122,156,.1)';
+    const statusBorder = isOk ? 'rgba(50,215,75,.35)' : 'rgba(255,122,156,.35)';
+    const statusTitle = isOk
+      ? '✅ Compte IPTV Actif et Fonctionnel'
+      : (acc.expired ? '⛔ Compte IPTV Expiré' : '❌ Compte IPTV Invalide / Hors ligne');
+
+    const banner = h('div', {
+      style: 'background:' + statusBg + ';border:1px solid ' + statusBorder + ';border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap'
+    },
+      h('div', {},
+        h('div', { style: 'font-weight:700;font-size:14px;color:' + statusColor }, statusTitle),
+        r.error ? h('div', { style: 'font-size:12px;color:var(--bad);margin-top:3px' }, 'Erreur : ' + r.error) : '',
+        acc.message ? h('div', { style: 'font-size:12px;color:var(--muted);margin-top:3px' }, acc.message) : ''
+      ),
+      h('span', { className: 'pill', style: 'border-color:' + statusBorder + ';color:' + statusColor + ';font-weight:700' },
+        (acc.status || (r.ok ? 'Active' : 'KO')) + (acc.auth === 1 ? ' · Auth OK' : acc.auth === 0 ? ' · Auth Refusé' : '')
+      )
+    );
+
+    const expText = acc.neverExpires
+      ? 'Jamais / Illimité'
+      : (acc.expiresAt
+          ? formatIptvDate(acc.expiresAt) + (acc.expiresInDays != null ? ' (' + acc.expiresInDays + ' j restants)' : '')
+          : 'N/A');
+
+    const connText = (acc.activeConnections != null || acc.maxConnections != null)
+      ? (acc.activeConnections != null ? acc.activeConnections : '?') + ' / ' + (acc.maxConnections != null ? acc.maxConnections : '?')
+      : 'N/A';
+
+    const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:8px;font-size:12.5px' },
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Utilisateur'),
+        h('b', { className: 'code' }, acc.username || (apiData.extracted && apiData.extracted.username) || '—')
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Expiration'),
+        h('b', { style: acc.expired ? 'color:var(--bad)' : '' }, expText)
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Connexions'),
+        h('b', {}, connText + (acc.isTrial ? ' (Essai)' : ''))
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Catalogue (Live / VOD / Séries)'),
+        h('b', { style: 'color:var(--cyan)' }, (cats.liveCount ?? 0) + ' / ' + (cats.vodCount ?? 0) + ' / ' + (cats.seriesCount ?? 0))
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px;grid-column:1 / -1' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Serveur & Formats'),
+        h('div', { style: 'word-break:break-all' },
+          h('span', { className: 'code' }, srv.url || (apiData.extracted && apiData.extracted.server) || '—'),
+          Array.isArray(acc.allowedOutputFormats) && acc.allowedOutputFormats.length
+            ? h('span', { style: 'color:var(--muted);margin-left:8px' }, '· Formats: ' + acc.allowedOutputFormats.join(', '))
+            : ''
+        ),
+        (srv.serverTime || acc.createdAt)
+          ? h('div', { style: 'color:var(--muted);font-size:11.5px;margin-top:4px' },
+              (acc.createdAt ? 'Créé le : ' + formatIptvDate(acc.createdAt) : '') +
+              (acc.createdAt && srv.serverTime ? ' · ' : '') +
+              (srv.serverTime ? 'Heure serveur : ' + srv.serverTime + (srv.timezone ? ' (' + srv.timezone + ')' : '') : '')
+            )
+          : ''
+      )
+    );
+
+    const warningEl = apiData.warning
+      ? h('div', { style: 'background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.35);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:var(--warn);font-weight:600' }, '⚠️ ' + apiData.warning)
+      : '';
+
+    container.append(banner, warningEl, grid);
+  }
+
+  function openIptvCheckDialog(a, apiData) {
+    currentIptvCheckAccount = a || null;
+    $('#iptvCheckTitle').textContent = a && a.id ? '📡 Vérification IPTV — Compte #' + a.id : '📡 Vérification IPTV';
+    $('#iptvCheckSubtitle').textContent = a ? ((a.offer_name || a.service_name || 'IPTV') + (a.login ? ' · ' + a.login : '')) : '';
+    renderIptvCheckSummary($('#iptvCheckBody'), apiData);
+    $('#iptvCheckRetest').hidden = !(a && a.id);
+    if (!iptvCheckDlg.open) iptvCheckDlg.showModal();
+  }
+
+  async function verifyIptvAccount(a, triggerBtn, opts = {}) {
+    if (!a || !a.id) return;
+    const origText = triggerBtn ? triggerBtn.textContent : '';
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = '⏳ Test...';
+    }
+    try {
+      const res = await api('/accounts/' + a.id + '/check-iptv', { method: 'POST', body: {} });
+      iptvCheckCache.set(a.id, res);
+      const r = res.result || {};
+      const acc = r.account || {};
+      if (r.ok && acc.active) {
+        toast('✅ IPTV #' + a.id + ' actif (' + (acc.activeConnections ?? '?') + '/' + (acc.maxConnections ?? '?') + ' conn.)');
+      } else {
+        toast('⚠️ IPTV #' + a.id + ' : ' + (r.error || acc.status || 'KO'), true);
+      }
+      if (typeof opts.onDone === 'function') opts.onDone(res);
+      if (opts.openModal !== false) openIptvCheckDialog(a, res);
+    } catch (err) {
+      toast('Erreur test IPTV : ' + err.message, true);
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
+    }
+  }
+
+  function createIptvVerifyButton(a, onDone, compact) {
+    const btn = h('button', {
+      className: 'btn small',
+      type: 'button',
+      style: 'border-color:var(--cyan);color:var(--cyan)' + (compact ? ';font-size:11px;padding:3px 8px' : ''),
+      title: 'Vérifier l\'état réel du compte IPTV via l\'API'
+    }, '📡 Vérifier');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      verifyIptvAccount(a, btn, { onDone, openModal: true });
+    });
+    return btn;
+  }
+
+  $('#iptvCheckClose').addEventListener('click', () => iptvCheckDlg.close());
+  $('#iptvCheckOkBtn').addEventListener('click', () => iptvCheckDlg.close());
+  $('#iptvCheckRetest').addEventListener('click', () => {
+    if (currentIptvCheckAccount) {
+      verifyIptvAccount(currentIptvCheckAccount, $('#iptvCheckRetest'), {
+        openModal: true,
+        onDone: () => {
+          renderAccounts(accountsList);
+          if (accViewDlg.open && viewingAccount && viewingAccount.id === currentIptvCheckAccount.id) {
+            const box = $('#viewAccIptvResult');
+            box.hidden = false;
+            renderIptvCheckSummary(box, iptvCheckCache.get(viewingAccount.id));
+          }
+        }
+      });
+    }
+  });
 
   function updateAccountOfferSelects() {
     const filter = $('#accOfferFilter');
@@ -3410,6 +3645,36 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       } else {
         actSavBtn.hidden = true;
       }
+    }
+
+    // Section Vérification IPTV en direct
+    const iptvBox = $('#viewAccIptvBox');
+    const iptvResBox = $('#viewAccIptvResult');
+    const iptvBtn = $('#viewAccCheckIptvBtn');
+    if (isIptvAccount(a)) {
+      iptvBox.hidden = false;
+      const cached = iptvCheckCache.get(a.id);
+      if (cached) {
+        iptvResBox.hidden = false;
+        renderIptvCheckSummary(iptvResBox, cached);
+      } else {
+        iptvResBox.hidden = true;
+        iptvResBox.textContent = '';
+      }
+      iptvBtn.onclick = () => {
+        verifyIptvAccount(a, iptvBtn, {
+          openModal: false,
+          onDone: (res) => {
+            iptvResBox.hidden = false;
+            renderIptvCheckSummary(iptvResBox, res);
+            renderAccounts(accountsList);
+          }
+        });
+      };
+    } else {
+      iptvBox.hidden = true;
+      iptvResBox.hidden = true;
+      iptvResBox.textContent = '';
     }
 
     $('#viewAccNotes').textContent = a.notes || 'Aucune consigne enregistrée.';
@@ -3882,21 +4147,78 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
         a.private_notes ? h('div', { style: 'color:var(--warn);font-size:11px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: 'Note privée admin : ' + a.private_notes }, '🔒 ' + (a.private_notes.length > 25 ? a.private_notes.slice(0, 25) + '…' : a.private_notes)) : ''
       );
 
+      const iptvBtn = isIptvAccount(a)
+        ? createIptvVerifyButton(a, () => renderAccounts(rows), false)
+        : '';
+
+      const iptvPill = isIptvAccount(a) && iptvCheckCache.has(a.id)
+        ? h('div', {}, renderIptvStatusPill(iptvCheckCache.get(a.id), () => openIptvCheckDialog(a, iptvCheckCache.get(a.id))))
+        : '';
+
       const tr = h('tr', { style: 'cursor:pointer', title: 'Cliquer pour consulter la fiche du compte' },
         h('td', {}, h('b', {}, a.offer_name || a.service_name || '—')),
         h('td', {}, supplierEl),
         h('td', {}, h('span', { className: 'code' }, a.login)),
         h('td', {}, a.password ? h('span', { className: 'code' }, a.password.length > 12 ? a.password.slice(0, 10) + '…' : a.password) : h('span', { style: 'color:var(--muted)' }, '—')),
         h('td', {}, a.slot_profile || h('span', { style: 'color:var(--muted)' }, '—')),
-        h('td', {}, statusPill, clientInfo),
+        h('td', {}, statusPill, iptvPill, clientInfo),
         notesTd,
-        h('td', {}, h('div', { className: 'row-actions' }, assignOrderBtn, viewBtn, editBtn, delBtn))
+        h('td', {}, h('div', { className: 'row-actions' }, iptvBtn, assignOrderBtn, viewBtn, editBtn, delBtn))
       );
 
       tr.addEventListener('click', () => openAccountViewDialog(a));
       body.append(tr);
     });
   }
+
+  function updateAccDlgIptvBtnVisibility() {
+    const sel = $('#aOffer');
+    const optText = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+    const isIptv = isIptvAccount({
+      offer_name: optText,
+      login: $('#aLogin').value,
+      slot_profile: $('#aSlot').value,
+      notes: $('#aNotes').value
+    });
+    const btn = $('#accDlgCheckIptv');
+    if (btn) btn.hidden = !isIptv;
+  }
+
+  ['#aOffer', '#aLogin', '#aSlot', '#aNotes'].forEach((sel) => {
+    const el = $(sel);
+    if (el) el.addEventListener('input', updateAccDlgIptvBtnVisibility);
+    if (el && sel === '#aOffer') el.addEventListener('change', updateAccDlgIptvBtnVisibility);
+  });
+
+  $('#accDlgCheckIptv').addEventListener('click', async () => {
+    const btn = $('#accDlgCheckIptv');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Test...';
+    try {
+      const res = await api('/iptv/check', {
+        method: 'POST',
+        body: {
+          login: $('#aLogin').value.trim(),
+          password: $('#aPass').value,
+          slotProfile: $('#aSlot').value.trim(),
+          notes: $('#aNotes').value.trim()
+        }
+      });
+      const sel = $('#aOffer');
+      const offerName = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : 'IPTV';
+      openIptvCheckDialog({
+        id: editingAccountId || null,
+        offer_name: offerName,
+        login: $('#aLogin').value.trim()
+      }, res);
+    } catch (err) {
+      toast('Erreur test IPTV : ' + err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
 
   function openAccountDialog(a) {
     editingAccountId = a ? a.id : null;
@@ -3912,6 +4234,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
     $('#aNotes').value = a ? a.notes || '' : '';
     $('#aPrivateNotes').value = a ? a.private_notes || '' : '';
     $('#aStatus').value = a ? a.status || 'available' : 'available';
+    updateAccDlgIptvBtnVisibility();
     accDlg.showModal();
   }
 

@@ -161,7 +161,8 @@ async function runSuite() {
     let clientCookie = null;
 
     await test('3. Compte Client - Création, génération referral_code & session', async () => {
-      const insertCa = execSql(`INSERT INTO customer_accounts (email, password_hash, first_name, last_name, phone, is_verified, status, referral_code) VALUES ('${testCustomerEmail}', 'hash123', 'Alex', 'Dupont', '0611223344', true, 'active', 'NP-REF-TESTALEX') RETURNING id;`);
+      const uniqueRefCode = 'NP-REF-T' + String(Date.now()).slice(-6);
+      const insertCa = execSql(`INSERT INTO customer_accounts (email, password_hash, first_name, last_name, phone, is_verified, status, referral_code) VALUES ('${testCustomerEmail}', 'hash123', 'Alex', 'Dupont', '0611223344', true, 'active', '${uniqueRefCode}') RETURNING id;`);
       testCustomerId = parseInt(insertCa, 10);
       assert(testCustomerId > 0, 'Échec de création du compte client de test');
       cleanupTasks.push(() => execSql(`DELETE FROM customer_accounts WHERE id = ${testCustomerId};`));
@@ -514,7 +515,7 @@ async function runSuite() {
       const clRes = await apiRequest('GET', '/api/changelog');
       assert(clRes.status === 200, 'Le changelog public doit renvoyer HTTP 200');
       assert(Array.isArray(clRes.json) && clRes.json.length > 0, 'Le changelog doit contenir des entrées');
-      assert(clRes.json[0].version === 'v2.5.0', 'La dernière version doit être v2.5.0');
+      assert(clRes.json[0].version === 'v2.6.0', 'La dernière version doit être v2.6.0');
 
       const clAdminRes = await apiRequest('GET', '/api/admin/changelog', null, adminHeaders);
       assert(clAdminRes.status === 200, 'Le changelog admin doit renvoyer HTTP 200');
@@ -577,7 +578,8 @@ async function runSuite() {
       assert(!linkedAccId || linkedAccId === '' || linkedAccId === 'null', 'La commande victime ne doit PAS être rattachée à l\'attaquant');
 
       // C. Protection Anti-SQL Injection dans le restore JSON (SEC-02)
-      // Envoi d'un payload avec colonne malveillante
+      // Envoi d'un payload avec colonne malveillante (doit être rejeté AVANT toute suppression)
+      const ordersBefore = parseInt(execSql('SELECT count(*) FROM orders;'), 10);
       const maliciousRestore = {
         app: 'neonpass',
         version: '2.0.0',
@@ -593,15 +595,56 @@ async function runSuite() {
           ]
         }
       };
-      cleanupTasks.push(() => execSql(`DELETE FROM promo_codes WHERE code LIKE 'SAFEPROMO_%';`));
 
       const restoreRes = await apiRequest('POST', '/api/admin/backup/restore', maliciousRestore, {
         ...adminHeaders,
         'Content-Type': 'application/json'
       });
-      assert(restoreRes.status === 200, 'Le restore filtrant doit accepter le JSON sans exécuter l\'injection');
-      const promoCreated = execSql(`SELECT code FROM promo_codes WHERE code = '${maliciousRestore.tables.promo_codes[0].code}';`);
-      assert(promoCreated && promoCreated.includes('SAFEPROMO_'), 'Le code promo valide a été restauré de façon sécurisée');
+      assert(restoreRes.status === 400, `Le restore doit rejeter les colonnes malveillantes (HTTP 400 attendu, reçu ${restoreRes.status})`);
+      const ordersAfter = parseInt(execSql('SELECT count(*) FROM orders;'), 10);
+      assert(ordersAfter === ordersBefore, 'Aucune donnée existante ne doit être supprimée lors d\'un restore invalide');
+    });
+
+    // -------------------------------------------------------------------------
+    // TEST 12 : Vérification Compte IPTV (/api/admin/accounts/:id/check-iptv & /api/admin/iptv/check)
+    // -------------------------------------------------------------------------
+    await test('12. Vérification Compte IPTV (Extraction M3U / Xtream & Sécurité)', async () => {
+      // S'assurer d'avoir une session admin valide
+      const adminToken = 'test_admin_iptv_' + Date.now();
+      const adminHash = crypto.createHash('sha256').update(adminToken).digest('hex');
+      execSql(`INSERT INTO admin_sessions (token_hash, ip, user_agent, expires_at) VALUES ('${adminHash}', '127.0.0.1', 'TestSuite', now() + interval '1 hour');`);
+      cleanupTasks.push(() => execSql(`DELETE FROM admin_sessions WHERE token_hash = '${adminHash}';`));
+
+      const adminHeaders = {
+        'Cookie': `np_admin=${adminToken}`,
+        'X-NP-Admin': '1'
+      };
+
+      // A. Sans authentification admin, l'endpoint doit refuser
+      const unauthRes = await apiRequest('POST', '/api/admin/iptv/check', { url: 'http://example.com/get.php?username=a&password=b' });
+      assert(unauthRes.status === 401, `HTTP 401 attendu sans session admin, reçu ${unauthRes.status}`);
+
+      // B. Vérification directe avec lien M3U sur serveur de test (example.com -> HTTP 404 du panel)
+      const directM3uRes = await apiRequest('POST', '/api/admin/iptv/check', {
+        notes: 'Lien M3U Playlist URL:\nhttp://example.com/get.php?username=FAKEUSER&password=FAKEPASS&type=m3u_plus&output=ts'
+      }, adminHeaders);
+      assert(directM3uRes.status === 200, `Statut 200 attendu pour /api/admin/iptv/check, reçu ${directM3uRes.status}`);
+      assert(directM3uRes.json.ok === true && directM3uRes.json.mode === 'url', 'Le mode M3U url doit être détecté');
+      assert(directM3uRes.json.result && directM3uRes.json.result.ok === false, 'La réponse structurée de l\'API IPTV doit être transmise');
+
+      // C. Vérification sur un compte IPTV créé en base (format Xtream Codes dans notes)
+      const offerIdRaw = execSql(`SELECT id FROM offers WHERE is_pack = false ORDER BY id LIMIT 1;`);
+      const offerId = parseInt(offerIdRaw, 10);
+      const insAcc = `INSERT INTO accounts (offer_id, service_name, login, notes, status) VALUES (${offerId}, 'IPTV Test', 'Xtream Codes', '👤 Nom d''utilisateur : TESTU 🔑 Mot de passe : TESTP 🔗 DNS : http://example.com', 'available') RETURNING id;`;
+      const accId = parseInt(execSql(insAcc), 10);
+      assert(accId > 0, 'Compte IPTV test inséré');
+      cleanupTasks.push(() => execSql(`DELETE FROM accounts WHERE id = ${accId};`));
+
+      const accCheckRes = await apiRequest('POST', `/api/admin/accounts/${accId}/check-iptv`, {}, adminHeaders);
+      assert(accCheckRes.status === 200, `Statut 200 attendu pour /accounts/${accId}/check-iptv, reçu ${accCheckRes.status}`);
+      assert(accCheckRes.json.mode === 'xtream', 'Le mode Xtream Codes doit être détecté depuis les notes');
+      assert(accCheckRes.json.extracted && accCheckRes.json.extracted.username === 'TESTU', 'Le nom d\'utilisateur doit être extrait correctement');
+      assert(!('password' in (accCheckRes.json.extracted || {})), 'Le mot de passe ne doit pas être renvoyé inutilement dans extracted');
     });
 
   } finally {

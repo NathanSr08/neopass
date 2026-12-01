@@ -86,10 +86,10 @@ NeonPass est une plateforme e-commerce et de gestion d'abonnements numériques b
 
 ### SEC-01 [P0] : Mot de passe SMTP Gmail en clair dans le code et les configurations
 - **Fichiers & Lignes :**
-  - `server.js:30` : `const SMTP_PASS = process.env.SMTP_PASS || 'mrsbklwwfjmmiuvq';`
-  - `docker-compose.yml:20` : `SMTP_PASS: ${SMTP_PASS:-mrsbklwwfjmmiuvq}`
-  - `.env.exemple:33` : `SMTP_PASS=mrsbklwwfjmmiuvq`
-- **Preuve :** Le secret d'application Gmail (`mrsbklwwfjmmiuvq`) est écrit en dur et commité dans l'historique Git public/partagé (commit `36671b0`).
+  - `server.js:30` : `const SMTP_PASS = process.env.SMTP_PASS || '[REDACTED_SMTP_PASS]';`
+  - `docker-compose.yml:20` : `SMTP_PASS: ${SMTP_PASS:-[REDACTED_SMTP_PASS]}`
+  - `.env.exemple:33` : `SMTP_PASS=[REDACTED_SMTP_PASS]`
+- **Preuve :** L'ancien secret d'application Gmail (`[REDACTED_SMTP_PASS]`) était écrit en dur et commité dans l'historique Git (commit `36671b0`).
 - **Conditions d'exploitation :** Accès en lecture au dépôt Git.
 - **Impact :** Compromission du compte Gmail officiel `neonpass.officiel@gmail.com`. Un attaquant peut envoyer des e-mails d'hameçonnage légitimes au nom de NeonPass, intercepter ou forger des codes OTP, et lire les correspondances confidentielles.
 - **Solution :**

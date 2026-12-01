@@ -2615,11 +2615,48 @@ function restoreFromSql(sqlContent, databaseUrl) {
 }
 
 async function restoreFromJson(data, pool) {
+  const tables = data && (data.tables || data);
+  if (!tables || typeof tables !== 'object' || Array.isArray(tables)) {
+    throw new HttpError(400, 'Format de sauvegarde JSON invalide.');
+  }
+
+  const ALLOWED_RESTORE_COLUMNS = {
+    promo_codes: ['code', 'pct', 'expires_at', 'max_uses', 'uses', 'active', 'created_at'],
+    offers: ['id', 'slug', 'name', 'category', 'tag', 'price', 'was_price', 'description', 'features', 'hue', 'is_pack', 'active', 'sort', 'created_at', 'pack_items', 'low_stock_threshold', 'duration_months'],
+    clients: ['id', 'name', 'phone', 'notes', 'airtable_id', 'created_at', 'client_code'],
+    customer_accounts: ['id', 'email', 'password_hash', 'first_name', 'last_name', 'phone', 'client_id', 'is_verified', 'created_at', 'last_login_at', 'last_login_ip', 'status', 'referral_code'],
+    orders: ['id', 'customer_name', 'customer_last_name', 'customer_phone', 'customer_email', 'customer_account_id', 'items', 'total', 'discount', 'status', 'payment_method', 'notes', 'source', 'promo_code', 'promo_pct', 'created_at', 'expires_at', 'reminder_sent_at', 'duration_months', 'access_token', 'tracking_code', 'referral_code', 'referrer_customer_account_id'],
+    accounts: ['id', 'offer_id', 'order_id', 'service_name', 'login', 'password', 'slot_profile', 'notes', 'status', 'supplier', 'supplier_url', 'cost', 'private_notes', 'airtable_id', 'warranty_claim', 'defect_reason', 'defect_at', 'replaced_by_account_id', 'assigned_at', 'created_at'],
+    reviews: ['id', 'offer_id', 'author', 'rating', 'comment', 'approved', 'created_at'],
+    customer_referral_rewards: ['id', 'customer_account_id', 'promo_code', 'pct', 'tier', 'created_at'],
+    customer_known_devices: ['id', 'customer_account_id', 'device_hash', 'ip', 'user_agent', 'last_used_at', 'created_at'],
+    email_logs: ['id', 'type', 'recipient', 'subject', 'status', 'message_id', 'smtp_response', 'error_message', 'created_at'],
+    admin_audit: ['id', 'at', 'ip', 'action', 'details']
+  };
+
+  // Pré-validation stricte AVANT toute suppression en base de données
+  for (const [tableName, rows] of Object.entries(tables)) {
+    if (tableName === 'settings') continue;
+    const allowed = ALLOWED_RESTORE_COLUMNS[tableName];
+    if (!allowed) throw new HttpError(400, `Table ${tableName} non autorisée dans le fichier de sauvegarde.`);
+    if (rows == null) continue;
+    if (!Array.isArray(rows)) throw new HttpError(400, `Données invalides pour la table ${tableName}.`);
+    for (const row of rows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new HttpError(400, `Ligne invalide dans la table ${tableName}.`);
+      }
+      for (const col of Object.keys(row)) {
+        if (!/^[a-z_][a-z0-9_]*$/.test(col) || !allowed.includes(col)) {
+          throw new HttpError(400, `Colonne non autorisée (${col}) dans la table ${tableName}.`);
+        }
+      }
+    }
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    const tables = data.tables || data;
     // Nettoyage dans l'ordre strict des contraintes
     await client.query('UPDATE accounts SET replaced_by_account_id = NULL').catch(() => {});
     await client.query('DELETE FROM accounts');
@@ -2645,20 +2682,6 @@ async function restoreFromJson(data, pool) {
       }
       return v;
     });
-
-    const ALLOWED_RESTORE_COLUMNS = {
-      promo_codes: ['code', 'pct', 'expires_at', 'max_uses', 'uses', 'active', 'created_at'],
-      offers: ['id', 'slug', 'name', 'category', 'tag', 'price', 'was_price', 'description', 'features', 'hue', 'is_pack', 'active', 'sort', 'created_at', 'pack_items', 'low_stock_threshold', 'duration_months'],
-      clients: ['id', 'name', 'phone', 'notes', 'airtable_id', 'created_at', 'client_code'],
-      customer_accounts: ['id', 'email', 'password_hash', 'first_name', 'last_name', 'phone', 'client_id', 'is_verified', 'created_at', 'last_login_at', 'last_login_ip', 'status', 'referral_code'],
-      orders: ['id', 'customer_name', 'customer_last_name', 'customer_phone', 'customer_email', 'customer_account_id', 'items', 'total', 'discount', 'status', 'payment_method', 'notes', 'source', 'promo_code', 'promo_pct', 'created_at', 'expires_at', 'reminder_sent_at', 'duration_months', 'access_token', 'tracking_code', 'referral_code', 'referrer_customer_account_id'],
-      accounts: ['id', 'offer_id', 'order_id', 'service_name', 'login', 'password', 'slot_profile', 'notes', 'status', 'supplier', 'supplier_url', 'cost', 'private_notes', 'airtable_id', 'warranty_claim', 'defect_reason', 'defect_at', 'replaced_by_account_id', 'assigned_at', 'created_at'],
-      reviews: ['id', 'offer_id', 'author', 'rating', 'comment', 'approved', 'created_at'],
-      customer_referral_rewards: ['id', 'customer_account_id', 'promo_code', 'pct', 'tier', 'created_at'],
-      customer_known_devices: ['id', 'customer_account_id', 'device_hash', 'ip', 'user_agent', 'last_used_at', 'created_at'],
-      email_logs: ['id', 'type', 'recipient', 'subject', 'status', 'message_id', 'smtp_response', 'error_message', 'created_at'],
-      admin_audit: ['id', 'at', 'ip', 'action', 'details']
-    };
 
     const insertTableRows = async (tableName, rows) => {
       if (!Array.isArray(rows) || !rows.length) return;
@@ -3507,7 +3530,7 @@ admin.get(
     }
 
     let sql = `
-      SELECT a.*, o.name AS offer_name, o.is_pack,
+      SELECT a.*, o.name AS offer_name, o.category AS offer_category, o.is_pack,
              ord.customer_name, ord.customer_last_name, ord.customer_phone
       FROM accounts a
       JOIN offers o ON o.id = a.offer_id
@@ -3697,12 +3720,235 @@ admin.delete(
   })
 );
 
+function extractIptvCandidates(acc) {
+  const notes = String(acc && acc.notes ? acc.notes : '');
+  const login = String(acc && acc.login ? acc.login : '');
+  const slot = String(acc && (acc.slot_profile || acc.slotProfile) ? (acc.slot_profile || acc.slotProfile) : '');
+  const pass = String(acc && acc.password ? acc.password : '');
+  const texts = [notes, login, slot].join('\n');
+
+  const candidates = [];
+
+  // A. Identifiants Xtream Codes explicites (serveur + username + password)
+  const userMatch = texts.match(/(?:Nom d['’]utilisateur|Username|Utilisateur|User)\s*[:：]\s*([^\s\r\n]+)/i);
+  const passMatch = texts.match(/(?:Mot de passe|Password|Pass)\s*[:：]\s*([^\s\r\n]+)/i);
+  const srvMatch = texts.match(/(?:Serveur(?:\s+DNS)?(?:\s*\([^)]*\))?|Server\s*URL(?:\s*\([^)]*\))?|URL\s+du\s+serveur(?:\s*\([^)]*\))?|DNS)\s*[:：]\s*(https?:\/\/[^\s"'<>]+)/i);
+
+  const genericLogins = ['xtream codes', 'login iptv', 'iptv', 'codes xtream'];
+  let username = userMatch ? userMatch[1].trim() : '';
+  if (!username && login && !genericLogins.includes(login.trim().toLowerCase()) && !/\s/.test(login.trim()) && !/^https?:\/\//i.test(login.trim())) {
+    username = login.trim();
+  }
+  const password = passMatch ? passMatch[1].trim() : pass.trim();
+  const explicitServer = srvMatch ? srvMatch[1].trim() : (/^https?:\/\//i.test(slot.trim()) ? slot.trim() : '');
+  const anyServerMatch = !explicitServer ? texts.match(/(https?:\/\/[^\s"'<>\/]+(?::\d+)?)/i) : null;
+  const server = explicitServer || (anyServerMatch ? anyServerMatch[1].trim() : '');
+
+  if (server && username && password) {
+    candidates.push({ mode: 'xtream', payload: { server, username, password }, server, username, _pass: password });
+  }
+
+  // B. Lien M3U complet (ex: http://serveur.com:8080/get.php?username=...&password=...)
+  const m3uMatch = texts.match(/https?:\/\/[^\s"'<>]+\/get\.php\?[^\s"'<>]*username=[^\s"'<>]+/i)
+    || texts.match(/https?:\/\/[^\s"'<>]+\?(?:[^\s"'<>]*&)?username=[^\s"'<>]+&password=[^\s"'<>]+/i);
+  let m3uMismatchWarning = '';
+  if (m3uMatch) {
+    const cleanUrl = m3uMatch[0].trim();
+    let host = '';
+    let uname = '';
+    let m3uPass = '';
+    try {
+      const parsed = new URL(cleanUrl);
+      host = parsed.origin;
+      uname = parsed.searchParams.get('username') || '';
+      m3uPass = parsed.searchParams.get('password') || '';
+    } catch (_) {}
+
+    const sameAsXtream = candidates.some(
+      (c) => c.username === uname && c._pass === m3uPass
+    );
+    if (candidates.length && !sameAsXtream && m3uPass) {
+      m3uMismatchWarning = 'Attention : le mot de passe du lien M3U dans les consignes diffère de celui des codes Xtream.';
+    }
+    if (!sameAsXtream) {
+      candidates.push({ mode: 'url', payload: { url: cleanUrl }, server: host, username: uname, _pass: m3uPass });
+    }
+  }
+
+  return { candidates, m3uMismatchWarning };
+}
+
+async function checkIptvWithCandidates(extracted) {
+  const { candidates, m3uMismatchWarning } = extracted;
+  let chosen = candidates[0];
+  let apiResult = await callIptvCheckApi(chosen.payload);
+
+  if (!(apiResult && apiResult.ok) && candidates.length > 1) {
+    for (let i = 1; i < candidates.length; i++) {
+      const alt = candidates[i];
+      const altResult = await callIptvCheckApi(alt.payload);
+      if (altResult && (altResult.ok || (altResult.account && altResult.account.auth === 1))) {
+        chosen = alt;
+        apiResult = altResult;
+        break;
+      }
+    }
+  }
+
+  return {
+    mode: chosen.mode,
+    server: chosen.server || '',
+    username: chosen.username || '',
+    warning: m3uMismatchWarning || '',
+    result: apiResult
+  };
+}
+
+async function callIptvCheckApi(payload) {
+  const targetUrl = payload.url || payload.server || '';
+  if (!/^https?:\/\//i.test(targetUrl)) {
+    throw new HttpError(400, 'URL M3U ou adresse serveur IPTV invalide (doit commencer par http:// ou https://).');
+  }
+
+  const endpoints = process.env.IPTV_CHECK_API_URL
+    ? [process.env.IPTV_CHECK_API_URL]
+    : ['http://streamly:3000/api/iptv/check', 'https://iptv.uned.live/api/iptv/check'];
+
+  let lastErr = null;
+  for (const endpoint of endpoints) {
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000)
+      });
+      const rawText = await resp.text();
+      let data = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch (_) {
+        data = { ok: false, error: rawText.slice(0, 300) || ('HTTP ' + resp.status) };
+      }
+      return data;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw new HttpError(502, 'Impossible de joindre l\'API de vérification IPTV : ' + (lastErr ? lastErr.message : 'Erreur réseau'));
+}
+
+admin.post(
+  '/accounts/:id/check-iptv',
+  wrap(async (req, res) => {
+    const id = Number(req.params.id) || 0;
+    const { rows } = await pool.query(
+      `SELECT a.*, o.name AS offer_name, o.category AS offer_category
+       FROM accounts a
+       JOIN offers o ON o.id = a.offer_id
+       WHERE a.id = $1`,
+      [id]
+    );
+    if (!rows.length) throw new HttpError(404, 'Compte introuvable.');
+    const acc = rows[0];
+
+    let extracted = null;
+    if (req.body && req.body.url) {
+      const u = str(req.body.url, 1000);
+      extracted = { candidates: [{ mode: 'url', payload: { url: u }, server: u, username: '' }], m3uMismatchWarning: '' };
+    } else if (req.body && req.body.server && req.body.username && req.body.password) {
+      extracted = {
+        candidates: [{
+          mode: 'xtream',
+          payload: {
+            server: str(req.body.server, 500),
+            username: str(req.body.username, 200),
+            password: str(req.body.password, 200)
+          },
+          server: str(req.body.server, 500),
+          username: str(req.body.username, 200)
+        }],
+        m3uMismatchWarning: ''
+      };
+    } else {
+      extracted = extractIptvCandidates(acc);
+    }
+
+    if (!extracted || !extracted.candidates.length) {
+      throw new HttpError(400, 'Impossible d\'extraire un lien M3U ou des identifiants Xtream (serveur, utilisateur, mot de passe) depuis ce compte.');
+    }
+
+    const checked = await checkIptvWithCandidates(extracted);
+    await audit(req, 'account.iptv_check', {
+      accountId: id,
+      mode: checked.mode,
+      ok: !!(checked.result && checked.result.ok),
+      status: checked.result && checked.result.account && checked.result.account.status ? checked.result.account.status : null
+    });
+
+    res.json({
+      ok: true,
+      accountId: id,
+      mode: checked.mode,
+      warning: checked.warning,
+      extracted: { server: checked.server, username: checked.username },
+      result: checked.result
+    });
+  })
+);
+
+admin.post(
+  '/iptv/check',
+  wrap(async (req, res) => {
+    const body = req.body || {};
+    let extracted = null;
+    if (body.url) {
+      const u = str(body.url, 1000);
+      extracted = { candidates: [{ mode: 'url', payload: { url: u }, server: u, username: '' }], m3uMismatchWarning: '' };
+    } else if (body.server && body.username && body.password) {
+      extracted = {
+        candidates: [{
+          mode: 'xtream',
+          payload: {
+            server: str(body.server, 500),
+            username: str(body.username, 200),
+            password: str(body.password, 200)
+          },
+          server: str(body.server, 500),
+          username: str(body.username, 200)
+        }],
+        m3uMismatchWarning: ''
+      };
+    } else {
+      extracted = extractIptvCandidates({
+        login: str(body.login, 500),
+        password: str(body.password, 200),
+        slot_profile: str(body.slotProfile || body.slot_profile, 200),
+        notes: str(body.notes, 2000)
+      });
+    }
+
+    if (!extracted || !extracted.candidates.length) {
+      throw new HttpError(400, 'Saisissez un lien M3U complet ou serveur + nom d\'utilisateur + mot de passe dans les champs.');
+    }
+
+    const checked = await checkIptvWithCandidates(extracted);
+    res.json({
+      ok: true,
+      mode: checked.mode,
+      warning: checked.warning,
+      extracted: { server: checked.server, username: checked.username },
+      result: checked.result
+    });
+  })
+);
+
 admin.get(
   '/orders/:id/accounts',
   wrap(async (req, res) => {
     const orderId = Number(req.params.id) || 0;
     const { rows } = await pool.query(
-      `SELECT a.*, o.name AS offer_name
+      `SELECT a.*, o.name AS offer_name, o.category AS offer_category
        FROM accounts a
        JOIN offers o ON o.id = a.offer_id
        WHERE a.order_id = $1
