@@ -2626,7 +2626,7 @@ async function restoreFromJson(data, pool) {
     clients: ['id', 'name', 'phone', 'notes', 'airtable_id', 'created_at', 'client_code'],
     customer_accounts: ['id', 'email', 'password_hash', 'first_name', 'last_name', 'phone', 'client_id', 'is_verified', 'created_at', 'last_login_at', 'last_login_ip', 'status', 'referral_code'],
     orders: ['id', 'customer_name', 'customer_last_name', 'customer_phone', 'customer_email', 'customer_account_id', 'items', 'total', 'discount', 'status', 'payment_method', 'notes', 'source', 'promo_code', 'promo_pct', 'created_at', 'expires_at', 'reminder_sent_at', 'duration_months', 'access_token', 'tracking_code', 'referral_code', 'referrer_customer_account_id'],
-    accounts: ['id', 'offer_id', 'order_id', 'service_name', 'login', 'password', 'slot_profile', 'notes', 'status', 'supplier', 'supplier_url', 'cost', 'private_notes', 'airtable_id', 'warranty_claim', 'defect_reason', 'defect_at', 'replaced_by_account_id', 'assigned_at', 'created_at'],
+    accounts: ['id', 'offer_id', 'order_id', 'service_name', 'login', 'password', 'slot_profile', 'notes', 'status', 'supplier', 'supplier_url', 'cost', 'private_notes', 'sp_dc', 'airtable_id', 'warranty_claim', 'defect_reason', 'defect_at', 'replaced_by_account_id', 'assigned_at', 'created_at'],
     reviews: ['id', 'offer_id', 'author', 'rating', 'comment', 'approved', 'created_at'],
     customer_referral_rewards: ['id', 'customer_account_id', 'promo_code', 'pct', 'tier', 'created_at'],
     customer_known_devices: ['id', 'customer_account_id', 'device_hash', 'ip', 'user_agent', 'last_used_at', 'created_at'],
@@ -3651,6 +3651,7 @@ admin.post(
     const slotProfile = str(req.body.slotProfile, 80);
     const notes = str(req.body.notes, 1000);
     const privateNotes = str(req.body.privateNotes, 2000);
+    const spDc = parseSpDcValue(str(req.body.spDc !== undefined ? req.body.spDc : req.body.sp_dc, 1000));
     const supplier = str(req.body.supplier, 120);
     const supplierUrl = str(req.body.supplierUrl, 255);
     const cost = Math.max(0, parseFloat(req.body.cost) || 0);
@@ -3662,9 +3663,9 @@ admin.post(
     if (!o.rowCount) throw new HttpError(404, 'Offre introuvable.');
 
     const r = await pool.query(
-      `INSERT INTO accounts (offer_id, service_name, login, password, slot_profile, notes, private_notes, supplier, supplier_url, cost, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'available') RETURNING *`,
-      [offerId, o.rows[0].name, login, password, slotProfile, notes, privateNotes, supplier, supplierUrl, cost]
+      `INSERT INTO accounts (offer_id, service_name, login, password, slot_profile, notes, private_notes, sp_dc, supplier, supplier_url, cost, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'available') RETURNING *`,
+      [offerId, o.rows[0].name, login, password, slotProfile, notes, privateNotes, spDc, supplier, supplierUrl, cost]
     );
     res.status(201).json(r.rows[0]);
   })
@@ -3685,6 +3686,9 @@ admin.patch(
     if (req.body.slotProfile !== undefined) out.slot_profile = str(req.body.slotProfile, 80);
     if (req.body.notes !== undefined) out.notes = str(req.body.notes, 1000);
     if (req.body.privateNotes !== undefined) out.private_notes = str(req.body.privateNotes, 2000);
+    if (req.body.spDc !== undefined || req.body.sp_dc !== undefined) {
+      out.sp_dc = parseSpDcValue(str(req.body.spDc !== undefined ? req.body.spDc : req.body.sp_dc, 1000));
+    }
     if (req.body.supplier !== undefined) out.supplier = str(req.body.supplier, 120);
     if (req.body.supplierUrl !== undefined) out.supplier_url = str(req.body.supplierUrl, 255);
     if (req.body.cost !== undefined) out.cost = Math.max(0, parseFloat(req.body.cost) || 0);
@@ -3940,6 +3944,246 @@ admin.post(
       extracted: { server: checked.server, username: checked.username },
       result: checked.result
     });
+  })
+);
+
+// ---------- Vérification des comptes Spotify via cookie sp_dc (Admin uniquement) ----------
+const SPOTIFY_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0';
+const SPOTIFY_OVERVIEW_URL = 'https://www.spotify.com/us/account/overview/?utm_source=spotify&utm_medium=menu&utm_campaign=your_account';
+const SPOTIFY_PROFILE_URL = 'https://www.spotify.com/api/account-settings/v1/profile';
+const SPOTIFY_FAMILY_URLS = [
+  'https://www.spotify.com/us/api/family/v1/family/home',
+  'https://www.spotify.com/api/family/v1/family/home'
+];
+const SPOTIFY_PAGE_HEADERS = {
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.5',
+  'Accept-Encoding': 'identity',
+  'Cache-Control': 'no-cache',
+  'Pragma': 'no-cache',
+  'Upgrade-Insecure-Requests': '1',
+  'X-Requested-With': 'XMLHttpRequest',
+  'User-Agent': SPOTIFY_UA
+};
+const SPOTIFY_JSON_HEADERS = {
+  ...SPOTIFY_PAGE_HEADERS,
+  'Accept': 'application/json, text/plain, */*',
+  'Referer': 'https://www.spotify.com/account/profile/'
+};
+
+function parseSpDcValue(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/(?:^|[;\s])sp_dc=([^;\s]+)/i);
+  if (m && m[1]) return m[1].trim().replace(/^["']|["']$/g, '');
+  return s.replace(/^["']|["']$/g, '');
+}
+
+async function spotifyFetchWithCookies(startUrl, headers, jar, timeoutMs = 15000, maxRedirects = 6) {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const cookieHeader = Array.from(jar.entries()).map(([k, v]) => `${k}=${v}`).join('; ');
+    const resp = await fetch(currentUrl, {
+      method: 'GET',
+      headers: { ...headers, ...(cookieHeader ? { Cookie: cookieHeader } : {}) },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+
+    const setCookies = typeof resp.headers.getSetCookie === 'function' ? resp.headers.getSetCookie() : [];
+    for (const sc of setCookies) {
+      const pair = String(sc).split(';')[0];
+      const eq = pair.indexOf('=');
+      if (eq > 0) {
+        const k = pair.slice(0, eq).trim();
+        const v = pair.slice(eq + 1).trim();
+        if (k) jar.set(k, v);
+      }
+    }
+
+    if (resp.status >= 300 && resp.status < 400 && hop < maxRedirects) {
+      const loc = resp.headers.get('location');
+      if (loc) {
+        const nextUrl = new URL(loc, currentUrl);
+        if (nextUrl.protocol === 'https:' && (nextUrl.hostname === 'spotify.com' || nextUrl.hostname.endsWith('.spotify.com'))) {
+          currentUrl = nextUrl.toString();
+          continue;
+        }
+      }
+    }
+
+    const text = await resp.text();
+    return { status: resp.status, url: currentUrl, text };
+  }
+  return { status: 302, url: currentUrl, text: '' };
+}
+
+async function spotifyEnrich(jar, rec, timeoutMs) {
+  try {
+    const r = await spotifyFetchWithCookies(SPOTIFY_PROFILE_URL, SPOTIFY_JSON_HEADERS, jar, timeoutMs, 0);
+    if (r.status === 200) {
+      const j = JSON.parse(r.text);
+      const p = j && typeof j.profile === 'object' && j.profile !== null ? j.profile : j;
+      if (p && p.email) rec.email = String(p.email);
+      if (p && p.country) rec.country = String(p.country).toUpperCase();
+      if (p && p.username) rec.username = String(p.username);
+      if (p && p.birthdate) rec.birthdate = String(p.birthdate);
+    }
+  } catch (_) {}
+
+  for (const url of SPOTIFY_FAMILY_URLS) {
+    try {
+      const r = await spotifyFetchWithCookies(url, SPOTIFY_JSON_HEADERS, jar, timeoutMs, 0);
+      if (r.status !== 200) continue;
+      const j = JSON.parse(r.text);
+      if (!j || typeof j !== 'object' || Array.isArray(j)) continue;
+      rec.family = true;
+      const members = Array.isArray(j.members) ? j.members : null;
+      if (members) {
+        for (const mb of members) {
+          if (mb && typeof mb === 'object' && mb.isLoggedInUser === true && typeof mb.isMaster === 'boolean') {
+            rec.role = mb.isMaster ? 'owner' : 'member';
+          }
+        }
+        if (Number.isInteger(j.maxCapacity)) {
+          rec.free_slots = Math.max(j.maxCapacity - members.length, 0);
+        }
+      }
+      break;
+    } catch (_) {}
+  }
+}
+
+async function spotifyAttempt(spDc, rec, timeoutMs) {
+  const jar = new Map([['sp_dc', spDc]]);
+  try {
+    const r = await spotifyFetchWithCookies(SPOTIFY_OVERVIEW_URL, SPOTIFY_PAGE_HEADERS, jar, timeoutMs, 6);
+    if (r.status === 429) return { status: 'RETRY', detail: '429' };
+    if (r.status === 401 || r.status === 403) return { status: 'INVALID', detail: `http_${r.status}` };
+    if (r.status !== 200) return { status: 'RETRY', detail: `http_${r.status}` };
+
+    const txt = r.text.replace(/\\"/g, '"').replace(/&quot;/g, '"');
+    const loggedIn = txt.includes('"loggedIn":true');
+
+    if (!loggedIn) {
+      if (r.url.includes('/login')) return { status: 'INVALID', detail: 'redirect_login' };
+      const prof = await spotifyFetchWithCookies(SPOTIFY_PROFILE_URL, SPOTIFY_JSON_HEADERS, jar, timeoutMs, 0);
+      if (prof.status === 200) {
+        await spotifyEnrich(jar, rec, timeoutMs);
+        return { status: 'VALID', detail: 'logged_in_absent' };
+      }
+      return { status: 'INVALID', detail: 'not_logged_in' };
+    }
+
+    const planMatch = txt.match(/"planName"\s*:\s*"([^"]+)"/);
+    const plan = planMatch ? planMatch[1].trim() : null;
+    const roleMatch = txt.match(/"isMaster"\s*:\s*(true|false)/);
+    if (roleMatch) rec.role = roleMatch[1] === 'true' ? 'owner' : 'member';
+    const subMatch = txt.match(/"isSubAccount"\s*:\s*(true|false)/);
+    if (subMatch && !rec.role) rec.role = subMatch[1] === 'true' ? 'member' : 'owner';
+
+    await spotifyEnrich(jar, rec, timeoutMs);
+
+    if (!plan) return { status: 'VALID', detail: 'plan_absent' };
+    rec.plan = plan;
+    if (plan.toLowerCase().includes('free')) return { status: 'FREE', detail: plan };
+    return { status: 'PREMIUM', detail: plan };
+  } catch (err) {
+    return { status: 'RETRY', detail: err && err.name ? err.name : 'RequestError' };
+  }
+}
+
+async function checkSpotifySpDc(rawSpDc, { timeoutMs = 15000, retries = 2 } = {}) {
+  const spDc = parseSpDcValue(rawSpDc);
+  if (!spDc) throw new HttpError(400, 'Cookie sp_dc manquant.');
+
+  const rec = {
+    plan: null,
+    email: null,
+    country: null,
+    username: null,
+    birthdate: null,
+    role: null,
+    family: false,
+    free_slots: null
+  };
+
+  let finalStatus = 'ERROR';
+  let finalDetail = '?';
+
+  for (let i = 0; i <= retries; i++) {
+    const attempt = await spotifyAttempt(spDc, rec, timeoutMs);
+    if (attempt.status !== 'RETRY') {
+      finalStatus = attempt.status;
+      finalDetail = attempt.detail;
+      break;
+    }
+    finalDetail = attempt.detail;
+    if (i < retries) {
+      const waitMs = Math.min(2 ** i, 8) * 1000 + Math.floor(Math.random() * 500);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  }
+
+  return {
+    ok: ['PREMIUM', 'FREE', 'VALID'].includes(finalStatus),
+    status: finalStatus,
+    detail: finalDetail,
+    checkedAt: new Date().toISOString(),
+    ...rec
+  };
+}
+
+admin.post(
+  '/accounts/:id/check-spotify',
+  wrap(async (req, res) => {
+    const id = Number(req.params.id) || 0;
+    const { rows } = await pool.query(
+      `SELECT a.id, a.offer_id, a.service_name, a.sp_dc, o.name AS offer_name
+       FROM accounts a
+       JOIN offers o ON o.id = a.offer_id
+       WHERE a.id = $1`,
+      [id]
+    );
+    if (!rows.length) throw new HttpError(404, 'Compte introuvable.');
+    const acc = rows[0];
+
+    const rawCookie = (req.body && (req.body.spDc || req.body.sp_dc))
+      ? str(req.body.spDc || req.body.sp_dc, 1000)
+      : String(acc.sp_dc || '');
+    const spDc = parseSpDcValue(rawCookie);
+
+    if (!spDc) {
+      throw new HttpError(400, 'Aucun cookie sp_dc renseigné pour ce compte Spotify.');
+    }
+
+    const result = await checkSpotifySpDc(spDc);
+    await audit(req, 'account.spotify_check', {
+      accountId: id,
+      status: result.status,
+      plan: result.plan || null,
+      role: result.role || null,
+      country: result.country || null
+    });
+
+    res.json({
+      ok: true,
+      accountId: id,
+      result
+    });
+  })
+);
+
+admin.post(
+  '/spotify/check',
+  wrap(async (req, res) => {
+    const rawCookie = req.body ? str(req.body.spDc || req.body.sp_dc || '', 1000) : '';
+    const spDc = parseSpDcValue(rawCookie);
+    if (!spDc) {
+      throw new HttpError(400, 'Saisissez un cookie sp_dc valide avant de tester.');
+    }
+    const result = await checkSpotifySpDc(spDc);
+    res.json({ ok: true, result });
   })
 );
 

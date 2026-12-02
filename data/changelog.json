@@ -1,5 +1,22 @@
 [
   {
+    "id": "cl-2026-12-02-1",
+    "version": "v2.7.0",
+    "date": "2026-12-02",
+    "time": "11:05",
+    "category": "feature",
+    "categoryLabel": "🎧 Nouveauté Admin",
+    "title": "Stockage Sécurisé du Cookie sp_dc Spotify & Testeur en Direct",
+    "summary": "Ajout d'un champ facultatif pour le cookie sp_dc sur les comptes Spotify (strictement réservé aux administrateurs) et d'un bouton permettant de vérifier en direct le statut du compte (Plan, Rôle Famille, Places libres, Pays, Email).",
+    "details": [
+      "Nouvelle colonne sp_dc sur la table accounts en base PostgreSQL, exclue des routes publiques (/api/acces/:token) et de l'espace client (/api/client/me).",
+      "Champ facultatif « Cookie sp_dc Spotify (Admin uniquement) » dans la modale d'ajout/édition et affichage masqué avec boutons Afficher / Copier dans la Fiche Compte.",
+      "Nouveaux endpoints administrateur POST /api/admin/accounts/:id/check-spotify et POST /api/admin/spotify/check reproduisant l'analyse overview, profile et family/home de Spotify.",
+      "Bouton « 🎧 Tester » directement accessible sur chaque compte Spotify ainsi que dans les fiches Comptes, Commandes et Clients.",
+      "Refonte responsive multi-plateforme (Desktop, Tablette, Mobile) de l'onglet Stock & Comptes : cartes épurées, bloc identifiants avec masquage/copie en 1 clic et barre d'actions homogène sans débordement."
+    ]
+  },
+  {
     "id": "cl-2026-12-01-1",
     "version": "v2.6.0",
     "date": "2026-12-01",

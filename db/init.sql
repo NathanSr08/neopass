@@ -171,6 +171,7 @@ ALTER TABLE accounts ADD COLUMN IF NOT EXISTS warranty_claim BOOLEAN NOT NULL DE
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS defect_reason TEXT NOT NULL DEFAULT '';
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS defect_at TIMESTAMPTZ;
 ALTER TABLE accounts ADD COLUMN IF NOT EXISTS replaced_by_account_id INTEGER REFERENCES accounts(id) ON DELETE SET NULL;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS sp_dc TEXT NOT NULL DEFAULT '';
 CREATE UNIQUE INDEX IF NOT EXISTS accounts_airtable_id_idx ON accounts (airtable_id);
 CREATE INDEX IF NOT EXISTS accounts_offer_idx ON accounts (offer_id, status);
 CREATE INDEX IF NOT EXISTS accounts_order_idx ON accounts (order_id);

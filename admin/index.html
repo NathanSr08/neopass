@@ -135,6 +135,88 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
 .comm-wa-bubble { background: #0b201a; border: 1px solid rgba(37, 211, 102, .3); border-radius: 14px; padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #dcfce7; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
 .comm-tag-btn { display: inline-flex; align-items: center; gap: 4px; background: rgba(94, 234, 212, .12); border: 1px solid rgba(94, 234, 212, .3); color: var(--cyan); border-radius: 6px; padding: 3px 8px; font-size: 11px; font-family: 'JetBrains Mono', monospace; cursor: pointer; transition: all .15s; }
 .comm-tag-btn:hover { background: rgba(94, 234, 212, .25); border-color: var(--cyan); }
+/* Stock & Comptes : Interface responsive multi-plateforme (Desktop, Tablette, Mobile) */
+.acc-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.acc-filters { display: grid; grid-template-columns: minmax(220px, 1.8fr) repeat(4, minmax(130px, 1fr)); gap: 10px; align-items: end; margin-bottom: 16px; }
+.acc-filters label { margin: 0; font-size: 11.5px; color: var(--muted); gap: 4px; }
+.acc-filters select, .acc-filters input { width: 100%; border-radius: 10px; padding: 8px 11px; font-size: 13px; min-width: 0; }
+.acc-list { display: grid; gap: 10px; }
+.acc-card {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.15fr) minmax(260px, 1.45fr) auto;
+  gap: 14px;
+  align-items: center;
+  background: rgba(255, 255, 255, .025);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, transform .15s;
+}
+.acc-card:hover { border-color: rgba(160, 150, 255, .45); background: rgba(255, 255, 255, .045); }
+.acc-card.sav { border-color: rgba(255, 122, 156, .45); background: rgba(255, 122, 156, .04); }
+.acc-meta { min-width: 0; display: grid; gap: 6px; }
+.acc-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.acc-title-row b { font-size: 14.5px; color: var(--text); }
+.acc-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.acc-subline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.acc-creds {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  background: rgba(10, 9, 24, .45);
+  border: 1px solid rgba(160, 150, 255, .14);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+.acc-cred-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.acc-cred-val { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.acc-cred-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-family: 'JetBrains Mono', monospace; flex: none; min-width: 44px; }
+.acc-cred-code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-cred-btns { display: inline-flex; gap: 4px; flex: none; }
+.acc-mini-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0;
+  border-radius: 7px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04); color: var(--muted);
+  font-size: 12px; cursor: pointer; transition: all .15s;
+}
+.acc-mini-btn:hover { color: var(--cyan); border-color: var(--cyan); background: rgba(43, 230, 255, .1); }
+.acc-notes-line { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.acc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 34px; padding: 0 11px;
+  border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04); color: var(--text);
+  font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: all .15s;
+}
+.acc-btn:hover:not(:disabled) { border-color: rgba(160, 150, 255, .55); background: rgba(255, 255, 255, .09); }
+.acc-btn:disabled { opacity: .6; cursor: wait; }
+.acc-btn.primary { background: linear-gradient(100deg, var(--pink), #ff7fb4); color: var(--ink); border-color: transparent; }
+.acc-btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+.acc-btn.cyan { border-color: rgba(43, 230, 255, .45); color: var(--cyan); background: rgba(43, 230, 255, .08); }
+.acc-btn.cyan:hover:not(:disabled) { border-color: var(--cyan); background: rgba(43, 230, 255, .16); }
+.acc-btn.green { border-color: rgba(30, 215, 96, .45); color: #1ed760; background: rgba(30, 215, 96, .08); }
+.acc-btn.green:hover:not(:disabled) { border-color: #1ed760; background: rgba(30, 215, 96, .16); }
+.acc-btn.icon { width: 34px; padding: 0; font-size: 14px; }
+.acc-btn.danger:hover:not(:disabled) { color: var(--bad); border-color: var(--bad); background: rgba(255, 122, 156, .12); }
+@media (max-width: 1024px) {
+  .acc-filters { grid-template-columns: 1fr 1fr; }
+  .acc-filters > :first-child { grid-column: 1 / -1; }
+  .acc-card { grid-template-columns: 1fr 1fr; }
+  .acc-actions { grid-column: 1 / -1; justify-content: flex-start; padding-top: 10px; border-top: 1px solid rgba(160, 150, 255, .12); }
+}
+@media (max-width: 640px) {
+  .panel { padding: 14px; border-radius: 16px; }
+  .acc-filters { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .acc-card { grid-template-columns: 1fr; gap: 10px; padding: 13px; }
+  .acc-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 7px; width: 100%; }
+  .acc-btn { height: 38px; width: 100%; font-size: 12.5px; }
+  .acc-btn.icon { width: 100%; }
+  .acc-mini-btn { width: 30px; height: 30px; }
+}
 @media (max-width: 560px) { form .grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -215,50 +297,47 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
   </section>
 
   <section class="panel" id="panel-accounts" hidden>
-    <div class="toolbar">
+    <div class="acc-header">
       <h2 style="margin:0">Stock & Comptes</h2>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <input class="search-inp" type="search" id="accSearch" placeholder="🔍 Rechercher login, note, fournisseur, client...">
-        <button class="btn primary" type="button" id="newAccount">➕ Nouveau compte</button>
-        <label style="display:flex;align-items:center;gap:6px">Offre
-          <select id="accOfferFilter">
-            <option value="">Toutes les offres</option>
-          </select>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px">Fournisseur
-          <select id="accSupplierFilter">
-            <option value="">Tous les fournisseurs</option>
-          </select>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px">État
-          <select id="accStatusFilter">
-            <option value="">Tous les états</option>
-            <option value="available">Disponibles</option>
-            <option value="assigned">Assignés</option>
-            <option value="archived">Archivés</option>
-          </select>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px">Tri
-          <select id="accSort">
-            <option value="default">Disponibles en premier</option>
-            <option value="recent">Plus récents d'abord</option>
-            <option value="oldest">Plus anciens d'abord</option>
-            <option value="cost_desc">Coût le plus élevé</option>
-            <option value="cost_asc">Coût le plus bas</option>
-            <option value="name_asc">Nom de l'offre (A-Z)</option>
-          </select>
-        </label>
-      </div>
+      <button class="btn primary" type="button" id="newAccount">➕ Nouveau compte</button>
+    </div>
+    <div class="acc-filters">
+      <label>Recherche
+        <input class="search-inp" type="search" id="accSearch" placeholder="🔍 Login, note, fournisseur, client...">
+      </label>
+      <label>Offre
+        <select id="accOfferFilter">
+          <option value="">Toutes les offres</option>
+        </select>
+      </label>
+      <label>Fournisseur
+        <select id="accSupplierFilter">
+          <option value="">Tous les fournisseurs</option>
+        </select>
+      </label>
+      <label>État
+        <select id="accStatusFilter">
+          <option value="">Tous les états</option>
+          <option value="available">Disponibles</option>
+          <option value="assigned">Assignés</option>
+          <option value="archived">Archivés</option>
+        </select>
+      </label>
+      <label>Tri
+        <select id="accSort">
+          <option value="default">Disponibles en premier</option>
+          <option value="recent">Plus récents d'abord</option>
+          <option value="oldest">Plus anciens d'abord</option>
+          <option value="cost_desc">Coût le plus élevé</option>
+          <option value="cost_asc">Coût le plus bas</option>
+          <option value="name_asc">Nom de l'offre (A-Z)</option>
+        </select>
+      </label>
     </div>
     <div id="accAlertBanner" style="background:rgba(255,122,156,.12);border:1px solid rgba(255,122,156,.4);border-radius:12px;padding:12px 16px;margin-bottom:14px" hidden></div>
     <div id="accQuickChips" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"></div>
     <div class="stats" id="accStockTiles" style="margin-bottom:16px"></div>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Offre</th><th>Fournisseur & Coût</th><th>Identifiant / Login</th><th>Mot de passe</th><th>Profil / Slot</th><th>État & Commande</th><th>Consignes</th><th></th></tr></thead>
-        <tbody id="accountsBody"></tbody>
-      </table>
-    </div>
+    <div id="accountsBody" class="acc-list"></div>
     <p class="empty" id="accountsEmpty" hidden>Aucun compte dans cette vue.</p>
   </section>
 
@@ -1084,6 +1163,11 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
         <span class="hint" style="display:block;margin-bottom:6px;font-size:12px">Visible uniquement dans l'administration. Ne sera jamais communiquée au client ni dans les messages WhatsApp.</span>
         <textarea id="aPrivateNotes" rows="2" maxlength="2000" placeholder="ex: Garantie fournisseur 6 mois, acheté avec CB secondaire, invoice #1234, renouvellement..."></textarea>
       </label>
+      <label class="full" id="aSpDcBox" for="aSpDc" style="border:1px solid rgba(30,215,96,.35);background:rgba(30,215,96,.05);border-radius:10px;padding:10px" hidden>
+        <span style="color:#1ed760;font-weight:700;display:block;margin-bottom:4px">🎧 Cookie sp_dc Spotify (Admin uniquement · facultatif)</span>
+        <span class="hint" style="display:block;margin-bottom:6px;font-size:12px">Stocké uniquement pour les admins. Jamais communiqué au client. Permet de vérifier l'état réel du compte Spotify (Plan, Pays, Rôle Famille).</span>
+        <input type="text" id="aSpDc" maxlength="1000" placeholder="ex: AQB... (ou sp_dc=AQB...) — facultatif" autocomplete="off">
+      </label>
       <label for="aStatus">État
         <select id="aStatus" style="width:100%">
           <option value="available">Disponible</option>
@@ -1093,7 +1177,10 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       </label>
     </div>
     <div class="dlg-actions" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <button class="btn small" type="button" id="accDlgCheckIptv" style="border-color:var(--cyan);color:var(--cyan)" hidden>📡 Vérifier IPTV</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small" type="button" id="accDlgCheckIptv" style="border-color:var(--cyan);color:var(--cyan)" hidden>📡 Vérifier IPTV</button>
+        <button class="btn small" type="button" id="accDlgCheckSpotify" style="border-color:#1ed760;color:#1ed760" hidden>🎧 Tester Spotify</button>
+      </div>
       <div style="display:flex;gap:8px;margin-left:auto">
         <button class="btn" type="button" id="accDlgCancel">Annuler</button>
         <button class="btn primary" type="submit">Enregistrer</button>
@@ -1196,6 +1283,21 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
         <button class="btn small primary" type="button" id="viewAccCheckIptvBtn" style="border-color:var(--cyan);color:var(--cyan)">📡 Vérifier le compte IPTV</button>
       </div>
       <div id="viewAccIptvResult" style="margin-top:10px" hidden></div>
+    </div>
+    <div class="full" id="viewAccSpotifyBox" style="background:rgba(30,215,96,.05);border:1px solid rgba(30,215,96,.3);border-radius:12px;padding:12px" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <div>
+          <small style="color:#1ed760;display:block;font-weight:700">🎧 Cookie sp_dc Spotify (Admin uniquement)</small>
+          <span class="hint" style="font-size:11px">Vérifie le statut réel du compte (Plan, Rôle Famille, Pays, Email) sans exposition client.</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn small" type="button" id="viewAccToggleSpDc" hidden>👁️ Afficher</button>
+          <button class="btn small" type="button" id="viewAccCopySpDc" hidden>📋 Copier</button>
+          <button class="btn small primary" type="button" id="viewAccCheckSpotifyBtn" style="border-color:#1ed760;color:#1ed760">🎧 Tester Spotify</button>
+        </div>
+      </div>
+      <div id="viewAccSpDc" class="code" style="font-size:13px;word-break:break-all;color:var(--muted)">—</div>
+      <div id="viewAccSpotifyResult" style="margin-top:10px" hidden></div>
     </div>
     <div class="full" style="background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:12px" id="viewAccNotesBox">
       <small style="color:var(--muted);display:block;margin-bottom:4px">Consignes de connexion</small>
@@ -1444,6 +1546,24 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
     <div class="dlg-actions" style="margin-top:16px;justify-content:space-between">
       <button class="btn small" type="button" id="iptvCheckRetest" style="border-color:var(--cyan);color:var(--cyan)">🔄 Re-vérifier</button>
       <button class="btn primary" type="button" id="iptvCheckOkBtn">Fermer</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Modal : Résultat de vérification Spotify (sp_dc) -->
+<dialog id="spotifyCheckDlg" style="width:min(660px, calc(100vw - 24px));padding:0;border-radius:20px;border:1px solid var(--line);background:var(--panel);max-height:92vh;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)">
+    <div>
+      <h2 id="spotifyCheckTitle" style="margin:0;font-size:18px">🎧 Vérification compte Spotify (sp_dc)</h2>
+      <p class="hint" id="spotifyCheckSubtitle" style="margin:2px 0 0;font-size:13px;color:#1ed760"></p>
+    </div>
+    <button type="button" class="btn small" id="spotifyCheckClose" style="border:none;background:rgba(255,255,255,.08);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:var(--text);padding:0">✕</button>
+  </div>
+  <div style="padding:18px 22px;max-height:calc(92vh - 65px);overflow-y:auto">
+    <div id="spotifyCheckBody"></div>
+    <div class="dlg-actions" style="margin-top:16px;justify-content:space-between">
+      <button class="btn small" type="button" id="spotifyCheckRetest" style="border-color:#1ed760;color:#1ed760">🔄 Re-tester</button>
+      <button class="btn primary" type="button" id="spotifyCheckOkBtn">Fermer</button>
     </div>
   </div>
 </dialog>
@@ -1896,6 +2016,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
               openAccountViewDialog(a);
             };
             const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
+            const spBtn = isSpotifyAccount(a) ? createSpotifyVerifyButton(a, () => renderAccounts(accountsList), true, () => clientDlg.close()) : '';
 
             const savActions = renderAccountSavButtons(a, { id: a.order_id }, clientKey, () => {
               clientDlg.close();
@@ -1917,7 +2038,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
                 a.password ? h('div', { style: 'font-size:13px' }, 'Passe : ', h('span', { className: 'code' }, a.password)) : '',
                 a.slot_profile ? h('div', { style: 'color:var(--muted);font-size:12px' }, a.slot_profile) : ''
               ),
-              h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, copyBtn, viewBtn)
+              h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, iptvBtn, spBtn, savActions, copyBtn, viewBtn)
             ));
           });
 
@@ -1946,6 +2067,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
             openAccountViewDialog(a);
           };
           const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
+          const spBtn = isSpotifyAccount(a) ? createSpotifyVerifyButton(a, () => renderAccounts(accountsList), true, () => clientDlg.close()) : '';
           accBox.append(h('div', { style: 'background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px' },
             h('div', {},
               savBadge,
@@ -1957,7 +2079,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
               a.password ? h('div', { style: 'font-size:13px' }, 'Passe : ', h('span', { className: 'code' }, a.password)) : '',
               a.slot_profile ? h('div', { style: 'color:var(--muted);font-size:12px' }, a.slot_profile) : ''
             ),
-            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, copyBtn, viewBtn)
+            h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, iptvBtn, spBtn, savActions, copyBtn, viewBtn)
           ));
         }
       });
@@ -2577,6 +2699,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
 
             packAccounts.forEach((a) => {
               const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
+              const spBtn = isSpotifyAccount(a) ? createSpotifyVerifyButton(a, () => renderAccounts(accountsList), true, () => dlgOrder.close()) : '';
               const savActions = renderAccountSavButtons(a, o, pKey, () => refreshOrderAccounts(o, pKey));
               const unassignBtn = h('button', { className: 'btn small danger', type: 'button', title: 'Désassigner ce compte' }, 'Retirer');
               unassignBtn.onclick = async () => {
@@ -2602,7 +2725,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
                   a.password ? h('div', {}, 'Passe : ', h('span', { className: 'code' }, a.password)) : '',
                   a.slot_profile ? h('div', { style: 'color:var(--muted)' }, a.slot_profile) : ''
                 ),
-                h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, unassignBtn)
+                h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, iptvBtn, spBtn, savActions, unassignBtn)
               ));
             });
 
@@ -2614,6 +2737,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       // Affiche les comptes individuels restants
       assignedRemaining.forEach((a) => {
         const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(accountsList), true) : '';
+        const spBtn = isSpotifyAccount(a) ? createSpotifyVerifyButton(a, () => renderAccounts(accountsList), true, () => dlgOrder.close()) : '';
         const savActions = renderAccountSavButtons(a, o, pKey, () => refreshOrderAccounts(o, pKey));
         const unassignBtn = h('button', { className: 'btn small danger', type: 'button', title: 'Désassigner ce compte' }, 'Retirer');
         unassignBtn.onclick = async () => {
@@ -2640,7 +2764,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
             a.slot_profile ? h('div', { style: 'color:var(--muted)' }, a.slot_profile) : '',
             a.notes ? h('div', { style: 'color:var(--warn);font-size:12px' }, a.notes) : ''
           ),
-          h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, iptvBtn, savActions, unassignBtn)
+          h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, iptvBtn, spBtn, savActions, unassignBtn)
         ));
       });
     }
@@ -3196,10 +3320,177 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
   // ----- Stock & Comptes -----
   const accDlg = $('#accountDlg');
   const iptvCheckDlg = $('#iptvCheckDlg');
+  const spotifyCheckDlg = $('#spotifyCheckDlg');
   let accountsList = [];
   let editingAccountId = null;
   let currentIptvCheckAccount = null;
+  let currentSpotifyCheckAccount = null;
   const iptvCheckCache = new Map();
+  const spotifyCheckCache = new Map();
+
+  function isSpotifyAccount(a) {
+    if (!a) return false;
+    const label = [a.offer_name, a.service_name].filter(Boolean).join(' ');
+    return /spotify/i.test(label) || !!(a.sp_dc && String(a.sp_dc).trim());
+  }
+
+  function renderSpotifyStatusPill(apiData, onClick) {
+    if (!apiData || !apiData.result) return '';
+    const r = apiData.result;
+    let label = '';
+    let style = '';
+    if (r.status === 'PREMIUM') {
+      const roleTxt = r.role ? ' · ' + r.role : '';
+      const countryTxt = r.country ? ' · ' + r.country : '';
+      label = '🟢 ' + (r.plan || 'PREMIUM') + roleTxt + countryTxt;
+      style = 'background:rgba(30,215,96,.15);color:#1ed760;border:1px solid rgba(30,215,96,.45);cursor:pointer;margin-top:4px;font-size:11px';
+    } else if (r.status === 'FREE' || r.status === 'VALID') {
+      label = '🟡 Spotify ' + r.status + (r.plan ? ' (' + r.plan + ')' : '');
+      style = 'background:rgba(255,200,0,.14);color:var(--warn);border:1px solid rgba(255,200,0,.4);cursor:pointer;margin-top:4px;font-size:11px';
+    } else {
+      label = '🔴 Spotify ' + (r.status || 'KO') + (r.detail ? ' (' + r.detail + ')' : '');
+      style = 'background:rgba(255,122,156,.16);color:var(--bad);border:1px solid rgba(255,122,156,.4);cursor:pointer;margin-top:4px;font-size:11px';
+    }
+    const pill = h('button', { type: 'button', className: 'pill', style, title: 'Cliquer pour voir le détail du test Spotify' }, label);
+    if (onClick) pill.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return pill;
+  }
+
+  function renderSpotifyCheckSummary(container, apiData) {
+    container.textContent = '';
+    if (!apiData || !apiData.result) {
+      container.append(h('div', { className: 'hint' }, 'Aucune donnée Spotify disponible.'));
+      return;
+    }
+    const r = apiData.result;
+    const isPrem = r.status === 'PREMIUM';
+    const isWarn = r.status === 'FREE' || r.status === 'VALID';
+    const color = isPrem ? '#1ed760' : isWarn ? 'var(--warn)' : 'var(--bad)';
+    const bg = isPrem ? 'rgba(30,215,96,.1)' : isWarn ? 'rgba(255,200,0,.1)' : 'rgba(255,122,156,.1)';
+    const border = isPrem ? 'rgba(30,215,96,.38)' : isWarn ? 'rgba(255,200,0,.38)' : 'rgba(255,122,156,.38)';
+    const title = isPrem
+      ? '✅ Compte Spotify Premium Actif'
+      : (isWarn ? '⚠️ Compte Spotify Valide (' + r.status + ')' : '❌ Cookie sp_dc Invalide ou Expiré');
+
+    const banner = h('div', {
+      style: 'background:' + bg + ';border:1px solid ' + border + ';border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap'
+    },
+      h('div', {},
+        h('div', { style: 'font-weight:700;font-size:14px;color:' + color }, title),
+        h('div', { style: 'font-size:12px;color:var(--muted);margin-top:3px' }, 'Détail : ' + (r.detail || '—'))
+      ),
+      h('span', { className: 'pill', style: 'border-color:' + border + ';color:' + color + ';font-weight:700' }, r.status || '—')
+    );
+
+    const roleDisplay = r.role
+      ? (r.role === 'owner' ? 'Propriétaire (owner)' : 'Membre (member)') + (r.free_slots != null ? ' · ' + r.free_slots + ' place(s) libre(s)' : '')
+      : (r.family ? 'Famille' : '—');
+
+    const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:8px;font-size:12.5px' },
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Plan (planName)'),
+        h('b', { style: 'color:' + color }, r.plan || '—')
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Statut Famille / Rôle'),
+        h('b', {}, roleDisplay)
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Email Spotify'),
+        h('b', { className: 'code', style: 'word-break:break-all' }, r.email || '—')
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Pays & Naissance'),
+        h('b', {}, (r.country || '—') + (r.birthdate ? ' · ' + r.birthdate : ''))
+      ),
+      h('div', { style: 'background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:9px 11px;grid-column:1 / -1' },
+        h('small', { style: 'color:var(--muted);display:block;margin-bottom:2px' }, 'Username & Horodatage'),
+        h('div', {},
+          h('span', { className: 'code' }, r.username || '—'),
+          r.checkedAt ? h('span', { style: 'color:var(--muted);margin-left:10px;font-size:11.5px' }, 'Vérifié le ' + formatIptvDate(r.checkedAt)) : ''
+        )
+      )
+    );
+
+    container.append(banner, grid);
+  }
+
+  function openSpotifyCheckDialog(a, apiData) {
+    currentSpotifyCheckAccount = a || null;
+    $('#spotifyCheckTitle').textContent = a && a.id ? '🎧 Vérification Spotify — Compte #' + a.id : '🎧 Vérification Spotify';
+    $('#spotifyCheckSubtitle').textContent = a ? ((a.offer_name || a.service_name || 'Spotify') + (a.login ? ' · ' + a.login : '')) : '';
+    renderSpotifyCheckSummary($('#spotifyCheckBody'), apiData);
+    $('#spotifyCheckRetest').hidden = !(a && a.id);
+    if (!spotifyCheckDlg.open) spotifyCheckDlg.showModal();
+  }
+
+  async function verifySpotifyAccount(a, triggerBtn, opts = {}) {
+    if (!a || !a.id) return;
+    if (!a.sp_dc || !String(a.sp_dc).trim()) {
+      if (typeof opts.onBeforeOpenEdit === 'function') opts.onBeforeOpenEdit();
+      openAccountDialog(a);
+      setTimeout(() => { const inp = $('#aSpDc'); if (inp) inp.focus(); }, 50);
+      toast('Renseignez le cookie sp_dc (Admin) pour tester ce compte Spotify.', true);
+      return;
+    }
+    const origText = triggerBtn ? triggerBtn.textContent : '';
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = '⏳ Test...';
+    }
+    try {
+      const res = await api('/accounts/' + a.id + '/check-spotify', { method: 'POST', body: {} });
+      spotifyCheckCache.set(a.id, res);
+      const r = res.result || {};
+      if (r.status === 'PREMIUM') {
+        toast('🎧 Spotify #' + a.id + ' PREMIUM (' + (r.plan || 'Actif') + (r.role ? ', ' + r.role : '') + ')');
+      } else {
+        toast('⚠️ Spotify #' + a.id + ' : ' + (r.status || 'KO') + (r.detail ? ' (' + r.detail + ')' : ''), true);
+      }
+      if (typeof opts.onDone === 'function') opts.onDone(res);
+      if (opts.openModal !== false) openSpotifyCheckDialog(a, res);
+    } catch (err) {
+      toast('Erreur test Spotify : ' + err.message, true);
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
+    }
+  }
+
+  function createSpotifyVerifyButton(a, onDone, compact, onBeforeOpenEdit) {
+    const hasCookie = !!(a && a.sp_dc && String(a.sp_dc).trim());
+    const btn = h('button', {
+      className: compact ? 'btn small' : 'acc-btn green',
+      type: 'button',
+      style: compact ? 'border-color:#1ed760;color:#1ed760;font-size:11px;padding:3px 8px' : '',
+      title: hasCookie ? 'Tester ce compte Spotify via son cookie sp_dc' : 'Ajouter un cookie sp_dc (Admin) pour tester ce compte Spotify'
+    }, hasCookie ? '🎧 Tester' : '🎧 + sp_dc');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      verifySpotifyAccount(a, btn, { onDone, openModal: true, onBeforeOpenEdit });
+    });
+    return btn;
+  }
+
+  $('#spotifyCheckClose').addEventListener('click', () => spotifyCheckDlg.close());
+  $('#spotifyCheckOkBtn').addEventListener('click', () => spotifyCheckDlg.close());
+  $('#spotifyCheckRetest').addEventListener('click', () => {
+    if (currentSpotifyCheckAccount) {
+      verifySpotifyAccount(currentSpotifyCheckAccount, $('#spotifyCheckRetest'), {
+        openModal: true,
+        onDone: () => {
+          renderAccounts(accountsList);
+          if (accViewDlg.open && viewingAccount && viewingAccount.id === currentSpotifyCheckAccount.id) {
+            const box = $('#viewAccSpotifyResult');
+            box.hidden = false;
+            renderSpotifyCheckSummary(box, spotifyCheckCache.get(viewingAccount.id));
+          }
+        }
+      });
+    }
+  });
 
   function isIptvAccount(a) {
     if (!a) return false;
@@ -3368,9 +3659,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
 
   function createIptvVerifyButton(a, onDone, compact) {
     const btn = h('button', {
-      className: 'btn small',
+      className: compact ? 'btn small' : 'acc-btn cyan',
       type: 'button',
-      style: 'border-color:var(--cyan);color:var(--cyan)' + (compact ? ';font-size:11px;padding:3px 8px' : ''),
+      style: compact ? 'border-color:var(--cyan);color:var(--cyan);font-size:11px;padding:3px 8px' : '',
       title: 'Vérifier l\'état réel du compte IPTV via l\'API'
     }, '📡 Vérifier');
     btn.addEventListener('click', (e) => {
@@ -3675,6 +3966,67 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       iptvBox.hidden = true;
       iptvResBox.hidden = true;
       iptvResBox.textContent = '';
+    }
+
+    // Section Spotify sp_dc (Admin uniquement)
+    const spBox = $('#viewAccSpotifyBox');
+    const spEl = $('#viewAccSpDc');
+    const spToggleBtn = $('#viewAccToggleSpDc');
+    const spCopyBtn = $('#viewAccCopySpDc');
+    const spTestBtn = $('#viewAccCheckSpotifyBtn');
+    const spResBox = $('#viewAccSpotifyResult');
+    if (isSpotifyAccount(a)) {
+      spBox.hidden = false;
+      const hasSpDc = !!(a.sp_dc && String(a.sp_dc).trim());
+      let spVisible = false;
+      const updateSpDcDisplay = () => {
+        if (!hasSpDc) {
+          spEl.textContent = 'Non renseigné (facultatif) — cliquez sur « Tester Spotify » ou « Modifier » pour l\'ajouter.';
+          spToggleBtn.hidden = true;
+          spCopyBtn.hidden = true;
+        } else if (spVisible) {
+          spEl.textContent = a.sp_dc;
+          spToggleBtn.hidden = false;
+          spCopyBtn.hidden = false;
+          spToggleBtn.textContent = '🙈 Masquer';
+        } else {
+          spEl.textContent = 'sp_dc=•••••••• (' + a.sp_dc.length + ' car.)';
+          spToggleBtn.hidden = false;
+          spCopyBtn.hidden = false;
+          spToggleBtn.textContent = '👁️ Afficher';
+        }
+      };
+      updateSpDcDisplay();
+      spToggleBtn.onclick = () => { spVisible = !spVisible; updateSpDcDisplay(); };
+      spCopyBtn.onclick = () => {
+        navigator.clipboard.writeText(a.sp_dc || '')
+          .then(() => toast('Cookie sp_dc copié !'))
+          .catch(() => prompt('sp_dc :', a.sp_dc || ''));
+      };
+      spTestBtn.textContent = hasSpDc ? '🎧 Tester Spotify' : '🎧 Ajouter sp_dc';
+      spTestBtn.onclick = () => {
+        verifySpotifyAccount(a, spTestBtn, {
+          openModal: false,
+          onBeforeOpenEdit: () => accViewDlg.close(),
+          onDone: (res) => {
+            spResBox.hidden = false;
+            renderSpotifyCheckSummary(spResBox, res);
+            renderAccounts(accountsList);
+          }
+        });
+      };
+      const spCached = spotifyCheckCache.get(a.id);
+      if (spCached) {
+        spResBox.hidden = false;
+        renderSpotifyCheckSummary(spResBox, spCached);
+      } else {
+        spResBox.hidden = true;
+        spResBox.textContent = '';
+      }
+    } else {
+      spBox.hidden = true;
+      spResBox.hidden = true;
+      spResBox.textContent = '';
     }
 
     $('#viewAccNotes').textContent = a.notes || 'Aucune consigne enregistrée.';
@@ -4098,28 +4450,40 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
         statusPill = h('span', { className: 'pill off' }, 'Archivé');
       }
 
-      const viewBtn = h('button', { className: 'btn small primary', type: 'button', title: 'Voir la fiche complète' }, '👁️ Fiche');
-      viewBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openAccountViewDialog(a);
-      });
+      const iptvBtn = isIptvAccount(a) ? createIptvVerifyButton(a, () => renderAccounts(rows), false) : '';
+      const iptvPill = isIptvAccount(a) && iptvCheckCache.has(a.id)
+        ? renderIptvStatusPill(iptvCheckCache.get(a.id), () => openIptvCheckDialog(a, iptvCheckCache.get(a.id)))
+        : '';
+
+      const spotifyBtn = isSpotifyAccount(a) ? createSpotifyVerifyButton(a, () => renderAccounts(rows), false) : '';
+      const spotifyPill = isSpotifyAccount(a)
+        ? (spotifyCheckCache.has(a.id)
+            ? renderSpotifyStatusPill(spotifyCheckCache.get(a.id), () => openSpotifyCheckDialog(a, spotifyCheckCache.get(a.id)))
+            : (a.sp_dc ? h('span', { className: 'pill', style: 'font-size:10px;border-color:rgba(30,215,96,.4);color:#1ed760', title: 'Cookie sp_dc enregistré (Admin uniquement)' }, '🔑 sp_dc prêt') : ''))
+        : '';
 
       let assignOrderBtn = '';
       if (a.status === 'available') {
-        assignOrderBtn = h('button', { className: 'btn small primary', type: 'button', style: 'border-color:var(--cyan);color:var(--cyan)', title: 'Attribuer ce compte précis à une commande' }, '🎯 Attribuer');
+        assignOrderBtn = h('button', { className: 'acc-btn cyan', type: 'button', title: 'Attribuer ce compte précis à une commande' }, '🎯 Attribuer');
         assignOrderBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           openAssignStockToOrderDialog(a);
         });
       }
 
-      const editBtn = h('button', { className: 'btn small', type: 'button', title: 'Modifier les informations' }, '✏️ Modifier');
+      const viewBtn = h('button', { className: 'acc-btn primary', type: 'button', title: 'Voir la fiche complète' }, '👁️ Fiche');
+      viewBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAccountViewDialog(a);
+      });
+
+      const editBtn = h('button', { className: 'acc-btn icon', type: 'button', title: 'Modifier les informations', 'aria-label': 'Modifier' }, '✏️');
       editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         openAccountDialog(a);
       });
 
-      const delBtn = h('button', { className: 'btn small danger', type: 'button', title: 'Supprimer' }, '🗑️');
+      const delBtn = h('button', { className: 'acc-btn icon danger', type: 'button', title: 'Supprimer', 'aria-label': 'Supprimer' }, '🗑️');
       delBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (!confirm('Supprimer le compte « ' + a.login + ' » ?')) return;
@@ -4131,47 +4495,103 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
         } catch (err) { toast(err.message, true); }
       });
 
-      const clientInfo = a.order_id
-        ? h('small', { className: 'sub' },
-            'Cmd #' + a.order_id + (a.customer_name ? ' · ' + a.customer_name : '') + (a.customer_phone ? ' (' + a.customer_phone + ')' : ''))
-        : '';
-
-      const supplierEl = h('div', {},
-        h('b', { style: 'color:var(--cyan)' }, a.supplier || '—'),
-        a.supplier_url ? h('a', { href: a.supplier_url, target: '_blank', rel: 'noopener', className: 'pill', style: 'margin-left:6px;font-size:10px;text-decoration:none', onclick: (ev) => ev.stopPropagation() }, '🔗 Lien') : '',
-        h('div', { style: 'font-size:12px;color:var(--muted)' }, 'Coût : ' + (a.cost > 0 ? fmt(a.cost) : '0 €'))
+      // Col 1 : Service, État, Client & Fournisseur
+      const metaCol = h('div', { className: 'acc-meta' },
+        h('div', { className: 'acc-title-row' },
+          h('b', {}, a.offer_name || a.service_name || '—'),
+          statusPill
+        ),
+        (iptvPill || spotifyPill || a.slot_profile)
+          ? h('div', { className: 'acc-badges' },
+              a.slot_profile ? h('span', { className: 'pill', style: 'background:rgba(255,255,255,.06);color:var(--text);font-weight:500;text-transform:none;letter-spacing:0' }, a.slot_profile) : '',
+              iptvPill,
+              spotifyPill
+            )
+          : '',
+        h('div', { className: 'acc-subline' },
+          h('span', { style: 'color:var(--cyan);font-weight:600' }, a.supplier || 'Fournisseur N/A'),
+          h('span', {}, '· ' + (a.cost > 0 ? fmt(a.cost) : '0 €')),
+          a.supplier_url ? h('a', { href: a.supplier_url, target: '_blank', rel: 'noopener', className: 'pill', style: 'font-size:10px;text-decoration:none;padding:2px 6px', onclick: (ev) => ev.stopPropagation() }, '🔗 Site') : ''
+        ),
+        a.order_id
+          ? h('div', { className: 'acc-subline', style: 'color:var(--text)' },
+              '👤 Cmd #' + a.order_id + (a.customer_name ? ' · ' + a.customer_name : '') + (a.customer_phone ? ' (' + a.customer_phone + ')' : '')
+            )
+          : ''
       );
 
-      const notesTd = h('td', { style: 'max-width:200px;font-size:12px;color:var(--muted)' },
-        a.notes ? h('div', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, a.notes) : h('span', {}, '—'),
-        a.private_notes ? h('div', { style: 'color:var(--warn);font-size:11px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: 'Note privée admin : ' + a.private_notes }, '🔒 ' + (a.private_notes.length > 25 ? a.private_notes.slice(0, 25) + '…' : a.private_notes)) : ''
+      // Col 2 : Bloc identifiants (Login + Mot de passe masqué/copiable + Consignes)
+      const copyLoginBtn = h('button', { className: 'acc-mini-btn', type: 'button', title: 'Copier l\'identifiant' }, '📋');
+      copyLoginBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(a.login || '')
+          .then(() => toast('Identifiant copié !'))
+          .catch(() => prompt('Identifiant :', a.login || ''));
+      });
+
+      const loginRow = h('div', { className: 'acc-cred-row' },
+        h('div', { className: 'acc-cred-val' },
+          h('span', { className: 'acc-cred-lbl' }, 'Login'),
+          h('span', { className: 'acc-cred-code', title: a.login || '' }, a.login || '—')
+        ),
+        h('div', { className: 'acc-cred-btns' }, copyLoginBtn)
       );
 
-      const iptvBtn = isIptvAccount(a)
-        ? createIptvVerifyButton(a, () => renderAccounts(rows), false)
-        : '';
+      let passRow = '';
+      if (a.password) {
+        let shown = false;
+        const passValEl = h('span', { className: 'acc-cred-code' }, '••••••••');
+        const togglePassBtn = h('button', { className: 'acc-mini-btn', type: 'button', title: 'Afficher / masquer le mot de passe' }, '👁️');
+        togglePassBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          shown = !shown;
+          passValEl.textContent = shown ? a.password : '••••••••';
+          togglePassBtn.textContent = shown ? '🙈' : '👁️';
+        });
+        const copyPassBtn = h('button', { className: 'acc-mini-btn', type: 'button', title: 'Copier le mot de passe' }, '📋');
+        copyPassBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          navigator.clipboard.writeText(a.password)
+            .then(() => toast('Mot de passe copié !'))
+            .catch(() => prompt('Mot de passe :', a.password));
+        });
+        passRow = h('div', { className: 'acc-cred-row' },
+          h('div', { className: 'acc-cred-val' },
+            h('span', { className: 'acc-cred-lbl' }, 'Passe'),
+            passValEl
+          ),
+          h('div', { className: 'acc-cred-btns' }, togglePassBtn, copyPassBtn)
+        );
+      }
 
-      const iptvPill = isIptvAccount(a) && iptvCheckCache.has(a.id)
-        ? h('div', {}, renderIptvStatusPill(iptvCheckCache.get(a.id), () => openIptvCheckDialog(a, iptvCheckCache.get(a.id))))
-        : '';
-
-      const tr = h('tr', { style: 'cursor:pointer', title: 'Cliquer pour consulter la fiche du compte' },
-        h('td', {}, h('b', {}, a.offer_name || a.service_name || '—')),
-        h('td', {}, supplierEl),
-        h('td', {}, h('span', { className: 'code' }, a.login)),
-        h('td', {}, a.password ? h('span', { className: 'code' }, a.password.length > 12 ? a.password.slice(0, 10) + '…' : a.password) : h('span', { style: 'color:var(--muted)' }, '—')),
-        h('td', {}, a.slot_profile || h('span', { style: 'color:var(--muted)' }, '—')),
-        h('td', {}, statusPill, iptvPill, clientInfo),
-        notesTd,
-        h('td', {}, h('div', { className: 'row-actions' }, iptvBtn, assignOrderBtn, viewBtn, editBtn, delBtn))
+      const credsCol = h('div', { className: 'acc-creds' },
+        loginRow,
+        passRow,
+        a.notes ? h('div', { className: 'acc-notes-line', title: a.notes }, '📌 ' + a.notes) : '',
+        a.private_notes ? h('div', { className: 'acc-notes-line', style: 'color:var(--warn);font-weight:600', title: 'Note privée : ' + a.private_notes }, '🔒 ' + a.private_notes) : ''
       );
 
-      tr.addEventListener('click', () => openAccountViewDialog(a));
-      body.append(tr);
+      // Col 3 : Barre d'actions unifiée
+      const actionsCol = h('div', { className: 'acc-actions' },
+        iptvBtn,
+        spotifyBtn,
+        assignOrderBtn,
+        viewBtn,
+        editBtn,
+        delBtn
+      );
+
+      const card = h('article', {
+        className: 'acc-card' + (a.warranty_claim ? ' sav' : ''),
+        title: 'Cliquer pour consulter la fiche complète'
+      }, metaCol, credsCol, actionsCol);
+
+      card.addEventListener('click', () => openAccountViewDialog(a));
+      body.append(card);
     });
   }
 
-  function updateAccDlgIptvBtnVisibility() {
+  function updateAccDlgCheckerVisibility() {
     const sel = $('#aOffer');
     const optText = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
     const isIptv = isIptvAccount({
@@ -4180,14 +4600,22 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       slot_profile: $('#aSlot').value,
       notes: $('#aNotes').value
     });
-    const btn = $('#accDlgCheckIptv');
-    if (btn) btn.hidden = !isIptv;
+    const isSpot = isSpotifyAccount({
+      offer_name: optText,
+      sp_dc: $('#aSpDc').value
+    });
+    const iptvBtn = $('#accDlgCheckIptv');
+    if (iptvBtn) iptvBtn.hidden = !isIptv;
+    const spBox = $('#aSpDcBox');
+    if (spBox) spBox.hidden = !isSpot;
+    const spBtn = $('#accDlgCheckSpotify');
+    if (spBtn) spBtn.hidden = !(isSpot && $('#aSpDc').value.trim());
   }
 
-  ['#aOffer', '#aLogin', '#aSlot', '#aNotes'].forEach((sel) => {
+  ['#aOffer', '#aLogin', '#aSlot', '#aNotes', '#aSpDc'].forEach((sel) => {
     const el = $(sel);
-    if (el) el.addEventListener('input', updateAccDlgIptvBtnVisibility);
-    if (el && sel === '#aOffer') el.addEventListener('change', updateAccDlgIptvBtnVisibility);
+    if (el) el.addEventListener('input', updateAccDlgCheckerVisibility);
+    if (el && sel === '#aOffer') el.addEventListener('change', updateAccDlgCheckerVisibility);
   });
 
   $('#accDlgCheckIptv').addEventListener('click', async () => {
@@ -4220,6 +4648,32 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
     }
   });
 
+  $('#accDlgCheckSpotify').addEventListener('click', async () => {
+    const btn = $('#accDlgCheckSpotify');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Test...';
+    try {
+      const res = await api('/spotify/check', {
+        method: 'POST',
+        body: { spDc: $('#aSpDc').value.trim() }
+      });
+      const sel = $('#aOffer');
+      const offerName = sel && sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : 'Spotify';
+      openSpotifyCheckDialog({
+        id: editingAccountId || null,
+        offer_name: offerName,
+        login: $('#aLogin').value.trim(),
+        sp_dc: $('#aSpDc').value.trim()
+      }, res);
+    } catch (err) {
+      toast('Erreur test Spotify : ' + err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
   function openAccountDialog(a) {
     editingAccountId = a ? a.id : null;
     $('#accDlgTitle').textContent = a ? 'Modifier le compte #' + a.id : 'Ajouter un compte au stock';
@@ -4233,8 +4687,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
     $('#aSlot').value = a ? a.slot_profile || '' : '';
     $('#aNotes').value = a ? a.notes || '' : '';
     $('#aPrivateNotes').value = a ? a.private_notes || '' : '';
+    $('#aSpDc').value = a ? a.sp_dc || '' : '';
     $('#aStatus').value = a ? a.status || 'available' : 'available';
-    updateAccDlgIptvBtnVisibility();
+    updateAccDlgCheckerVisibility();
     accDlg.showModal();
   }
 
@@ -4250,6 +4705,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--pink); }
       slotProfile: $('#aSlot').value.trim(),
       notes: $('#aNotes').value.trim(),
       privateNotes: $('#aPrivateNotes').value.trim(),
+      spDc: $('#aSpDc').value.trim(),
       supplier: $('#aSupplier').value.trim(),
       supplierUrl: $('#aSupplierUrl').value.trim(),
       cost: parseFloat($('#aCost').value) || 0,

@@ -515,7 +515,7 @@ async function runSuite() {
       const clRes = await apiRequest('GET', '/api/changelog');
       assert(clRes.status === 200, 'Le changelog public doit renvoyer HTTP 200');
       assert(Array.isArray(clRes.json) && clRes.json.length > 0, 'Le changelog doit contenir des entrées');
-      assert(clRes.json[0].version === 'v2.6.0', 'La dernière version doit être v2.6.0');
+      assert(clRes.json[0].version === 'v2.7.0', 'La dernière version doit être v2.7.0');
 
       const clAdminRes = await apiRequest('GET', '/api/admin/changelog', null, adminHeaders);
       assert(clAdminRes.status === 200, 'Le changelog admin doit renvoyer HTTP 200');
@@ -645,6 +645,57 @@ async function runSuite() {
       assert(accCheckRes.json.mode === 'xtream', 'Le mode Xtream Codes doit être détecté depuis les notes');
       assert(accCheckRes.json.extracted && accCheckRes.json.extracted.username === 'TESTU', 'Le nom d\'utilisateur doit être extrait correctement');
       assert(!('password' in (accCheckRes.json.extracted || {})), 'Le mot de passe ne doit pas être renvoyé inutilement dans extracted');
+    });
+
+    // -------------------------------------------------------------------------
+    // TEST 13 : Spotify sp_dc (Admin uniquement, non exposé client & vérification API)
+    // -------------------------------------------------------------------------
+    await test('13. Spotify sp_dc (Stockage Admin uniquement, confidentialité & testeur)', async () => {
+      const adminToken = 'test_admin_sp_' + Date.now();
+      const adminHash = crypto.createHash('sha256').update(adminToken).digest('hex');
+      execSql(`INSERT INTO admin_sessions (token_hash, ip, user_agent, expires_at) VALUES ('${adminHash}', '127.0.0.1', 'TestSuite', now() + interval '1 hour');`);
+      cleanupTasks.push(() => execSql(`DELETE FROM admin_sessions WHERE token_hash = '${adminHash}';`));
+
+      const adminHeaders = {
+        'Cookie': `np_admin=${adminToken}`,
+        'X-NP-Admin': '1'
+      };
+
+      // A. Sans auth admin, l'endpoint doit refuser
+      const unauth = await apiRequest('POST', '/api/admin/spotify/check', { spDc: 'fake_cookie' });
+      assert(unauth.status === 401, `HTTP 401 attendu sans session admin, reçu ${unauth.status}`);
+
+      // B. Création d'un compte Spotify avec sp_dc (extrait depuis sp_dc=...; foo=bar)
+      const offerIdRaw = execSql(`SELECT id FROM offers WHERE slug = 'spotify-premium' LIMIT 1;`) || execSql(`SELECT id FROM offers WHERE is_pack = false ORDER BY id LIMIT 1;`);
+      const offerId = parseInt(offerIdRaw, 10);
+      const fakeSpDcValue = 'FAKE_SPDC_TEST_' + Date.now();
+      const createRes = await apiRequest('POST', '/api/admin/accounts', {
+        offerId,
+        login: 'spotify_test_' + Date.now() + '@example.com',
+        password: 'TestPass123!',
+        spDc: `sp_dc=${fakeSpDcValue}; other=1`
+      }, adminHeaders);
+      assert(createRes.status === 201 && createRes.json.id > 0, 'Compte Spotify avec sp_dc créé');
+      const spAccId = createRes.json.id;
+      assert(createRes.json.sp_dc === fakeSpDcValue, 'La valeur sp_dc doit être nettoyée et stockée');
+      cleanupTasks.push(() => execSql(`DELETE FROM accounts WHERE id = ${spAccId};`));
+
+      // C. Confidentialité : sp_dc ne doit JAMAIS fuiter sur /api/acces/:token
+      const testTok = 'tok_sp_' + Date.now();
+      const ordId = parseInt(execSql(`INSERT INTO orders (customer_name, items, total, status, access_token) VALUES ('Test Spotify Client', '[]'::jsonb, 30, 'confirmed', '${testTok}') RETURNING id;`), 10);
+      cleanupTasks.push(() => execSql(`DELETE FROM orders WHERE id = ${ordId};`));
+      execSql(`UPDATE accounts SET status = 'assigned', order_id = ${ordId} WHERE id = ${spAccId};`);
+
+      const accesRes = await apiRequest('GET', `/api/acces/${testTok}`);
+      assert(accesRes.status === 200, 'Accès client OK');
+      assert(accesRes.json.accounts.length === 1, 'Compte visible sur fiche accès');
+      assert(!('sp_dc' in accesRes.json.accounts[0]) && !('spDc' in accesRes.json.accounts[0]), 'sp_dc ne doit JAMAIS être exposé côté client');
+      assert(!accesRes.raw.includes(fakeSpDcValue), 'La valeur sp_dc ne doit pas apparaître dans la réponse client');
+
+      // D. Appel réel au testeur Spotify avec cookie factice (doit retourner INVALID sans planter)
+      const checkRes = await apiRequest('POST', `/api/admin/accounts/${spAccId}/check-spotify`, {}, adminHeaders);
+      assert(checkRes.status === 200 && checkRes.json.ok === true, `Statut 200 attendu pour check-spotify, reçu ${checkRes.status}`);
+      assert(checkRes.json.result && checkRes.json.result.status === 'INVALID', `Statut INVALID attendu pour faux sp_dc, reçu ${checkRes.json.result && checkRes.json.result.status}`);
     });
 
   } finally {
